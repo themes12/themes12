@@ -13,6 +13,10 @@ export const SITE: Site = {
 
 export const NAV_LINKS: SocialLink[] = [
   {
+    href: '/leaderboard',
+    label: 'Lanna Eval',
+  },
+  {
     href: '/blog',
     label: 'blog',
   },
@@ -34,7 +38,7 @@ export const SOCIAL_LINKS: SocialLink[] = [
   {
     href: 'https://www.linkedin.com/in/thiti-phuttaamart-a1b8971a5',
     label: 'LinkedIn',
-  }
+  },
 ]
 
 export const ICON_MAP: IconMap = {
