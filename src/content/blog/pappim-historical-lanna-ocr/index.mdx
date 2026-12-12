@@ -1,0 +1,224 @@
+---
+title: 'Pappim: Building an Open OCR Corpus for Historical Printed Lanna Books'
+description: 'Turning 34 historical Chiang Mai lead-type books (1896–1964) into 62,740 searchable Tai Tham lines using reconstructed fonts and four open vision-language models.'
+date: 2026-12-13
+tags: ['lanna', 'nlp', 'ocr', 'llm', 'research', 'low-resource']
+authors: ['thiti']
+---
+import Callout from '@/components/Callout.astro'
+import SideBySide from '@/components/SideBySide.astro'
+
+## Why Historical Printed Lanna?
+
+In my [earlier investigation into Lanna and LLMs](/blog/lanna-and-llm-investigation/), I estimated that all ready-to-use digital Lanna (Tai Tham) text available online amounted to roughly 20,000 to 200,000 words. Because open-source models rarely encounter genuine Northern Thai (*Kam Mueang*) text during pretraining, they struggle to read the script and often fall back on Central Thai words spelled out in Lanna letters (*ไทยปะแล๊ดเมือง*). At the end of that post, I set two goals: building a formal evaluation benchmark (which became the [Lanna LLM Eval Leaderboard](/leaderboard/)), and digitizing historical Lanna books and dictionaries to expand the open corpus.
+
+A huge body of authentic *Kam Mueang* and Pali literature already exists in print. For centuries, Lanna texts were written by hand on palm-leaf (*bai lan*) and folded mulberry-paper (*pap sa*) manuscripts. In 1892, the American Presbyterian Mission Press introduced movable Tai Tham lead type to Chiang Mai, and local printing houses such as Wang Sing Kham, Charoen Mueang, Upatipong, and Uppayokin soon adopted it [^1]. Over the next seven decades, these presses printed Buddhist teachings, *khrao* verse (*คร่าวซอ*), local chronicles, civil law lectures, school primers, newspapers, and dictionaries, including the *Lao Geography* book (1896) I quoted in my previous post.
+
+In 2009, the *e-60 Wannaphim Lanna* project at Chiang Mai University and NSTDA Northern Network preserved 34 surviving printed volumes from 1896 to 1964 as scanned PDFs [^2]. However, their contents remained locked inside page images. Standard OCR tools such as Tesseract have no models for printed Tai Tham, and prior academic Lanna OCR studies focused mainly on classifying isolated characters cut from handwritten palm-leaf manuscripts rather than reading full lines of printed books [^3] [^4].
+
+To bridge this gap, I built **[Pappim](https://pappim-lanna.t3m.dev/)** (ᨻᩢ᩠ᨷᨻᩥᨾᩛ᩺), named from Northern Thai *pap* (*พับ*, a traditional folded book) and *pim* (*พิมพ์*, print). Pappim combines a single Unicode syllable standard, two reconstructed historical lead-type fonts, and four fine-tuned open vision-language models (2B to 27B parameters) to transcribe all 34 surviving *e-60* volumes into **62,740 searchable lines (3.24 million characters)**.
+
+<Callout variant="note" title="Technical report">
+  The full technical paper with syllable slot tables, ablations, and complete references is archived on Zenodo: [**Pappim: Open Corpus and Vision-Language OCR for Historical Printed Lanna**](https://doi.org/10.5281/zenodo.25132607) ([PDF](https://zenodo.org/records/25132607/files/pappim_technical_report.pdf?download=1), DOI `10.5281/zenodo.25132607`).
+</Callout>
+
+## Three Challenges in Printed Tai Tham OCR
+
+Building a reliable line-level OCR pipeline for historical printed Lanna meant solving three practical problems first:
+
+1. **Inconsistent Unicode character ordering:** Tai Tham is an abugida that stacks consonants vertically and places vowel signs on all four sides of a base consonant (Unicode block `U+1A20`–`U+1AAF`) [^5]. Because Unicode leaves parts of vowel and tone ordering flexible, two people typing the same word can produce different character sequences that look identical on screen. Without one strict ordering rule, identical visual words clash during training and fail exact text search.
+2. **Shared historical lead-type pieces:** Early Chiang Mai type-cases had limited metal punch sets and reused a single piece of type for multiple modern vowels or tones [^6]. For example, printers used single or doubled *Mai Sat* where modern spelling writes a second-tone mark (ᨧᩮᩢᩢᩣ for ᨧᩮᩢ᩶ᩣ *chao*), and used the two-stroke `-uue` sign for both short `-ue` and long `-uue` (ᨳᩨ᩠ᨦ for ᨳᩧ᩠ᨦ *thueng*).
+3. **Diverse layouts and scan conditions:** Across 70 years of printing, the archive spans clean single-column prose, heavy letterpress ink spread, two-column pages, bilingual English–Lanna dictionary entries, and high-contrast 35mm microfilm newspapers.
+
+## How I Built Pappim
+
+I designed the pipeline in four steps: standardizing Unicode syllable order, reconstructing historical fonts for synthetic pretraining, fine-tuning dual-output vision-language models across three stages, and combining their predictions with character-level ROVER voting.
+
+### 1. Canonical Syllable Order and Dual Output
+
+First, I defined a single canonical syllable order (`C-M-V-T-F` under Unicode NFC) so that every Tai Tham syllable has one valid character sequence from onset to coda: base consonant, medial, left vowel, below vowel, above vowel, tone mark, right vowel, final consonant, and silencer. Three practical rules resolve the most common ambiguities across fonts and online Lanna text:
+
+1. **Compound vowels** follow *left, below, above, right* order, as in ᨾᩮᩬᩥᨦ (*mueang*). This matches over 96% of Northern Thai Wikimedia text and allows OpenType fonts to shape ligatures (ᩉ᩠ᨶᩮᩬᩥᩋ *nuea*) and raised tones (ᩁᩮᩬᩥ᩵ᨦ *rueang*) properly.
+2. **Tone marks precede spacing `-aa`**, giving one consistent encoding for `-am` syllables such as ᨶ᩶ᩣᩴ (*nam*).
+3. **Pali versus native stacks** stay distinct: multi-syllable Pali words place the next vowel after the lower stacked consonant (ᨾᩮᨲ᩠ᨲᩣ *mettā*), whereas native closed syllables place vowels and tones before the final stack (ᨣᩧ᩠ᨯ *kuet*, ᨡᩧ᩠᩶ᨶ *khuen*).
+
+Instead of forcing an OCR model to choose between historical fidelity and modern searchability, every model predicts two lines for each cropped line image in a single pass: a **diplomatic** transcription matching the physical lead-type glyphs on the page, and a **normalized** transcription converted into modern Tai Tham spelling.
+
+Here is an example of how those two layers compare on lines from the 1932 Chiang Mai edition of *Pilgrim's Progress* (`E-60--01`):
+
+<SideBySide leftTitle="Diplomatic (1932 Lead Type)" rightTitle="Normalized (Modern Tai Tham)">
+  <Fragment slot="left">
+    ᨹᩪᩢᨡᩢᩣᨩᩨ᩵ᨿᩮᩣᩌᩢᩁᨷᩢ᩠ᨶᨿᩢ᩠ᨶ ᨯᩱᩢᨲᩯ᩠᩵ᨦᨤ᩵ᩣ᩠ᩅᨸᩮᩔ᩠ᨶᩣ
+
+    ᨧᩮᩢᩢᩣᨧᩢ᩠ᨠᨷᩴᨯᩱᩢ ᨴᩦ᩵ ᨻᩕᨧᩮᩢᩢᩣᨧᩢ᩠ᨠᨷᩕᨵᩣ᩠ᨶᩉᩨᩢ ᨷᩢ᩠ᨯᨶᩦᩢ ᨧᩮᩢᩢᩣᨧᩪ᩵ᨦ ᨼᩢ᩠ᨦ
+
+    ᨯᩱᨾᩯ᩠᩵ᨶᨧᩢ᩠ᨠᩉ᩠ᨶᩦᨣᩴᨧᩢ᩠ᨠᨷᩴᨻᩫᩢ᩠ᨶ ᩉᩮ᩠ᨲᩩᩅ᩵ᩣᩈᩥᨦ᩠ᩉ᩺ᨴᩰᨾᩢ᩠ᨶᨩ᩵ᩣ᩠ᨦᨴ᩠ᨿᩅ
+  </Fragment>
+  <Fragment slot="right">
+    ᨹᩪ᩶ᨡ᩶ᩣᨩᩨ᩵ᨿᩮᩣᩌᩢᩁᨷᩢ᩠ᨶᨿᩢ᩠ᨶ ᨯᩱ᩶ᨲᩯ᩠᩵ᨦᨤ᩵ᩣ᩠ᩅᨸᩮᩔ᩠ᨶᩣ
+
+    ᨧᩮᩢ᩶ᩣᨧᩢ᩠ᨠᨷᩴᨯᩱ᩶ ᨴᩦ᩵ ᨻᩕᨧᩮᩢ᩶ᩣᨧᩢ᩠ᨠᨷᩕᨵᩣ᩠ᨶᩉᩨ᩶ ᨷᩢ᩠ᨯᨶᩦ᩶ ᨧᩮᩢ᩶ᩣᨧᩪ᩵ᨦ ᨼᩢ᩠ᨦ
+
+    ᨯᩱᨾᩯ᩠᩵ᨶᨧᩢ᩠ᨠᩉ᩠ᨶᩦᨣᩴᨧᩢ᩠ᨠᨷᩴᨻᩫ᩠᩶ᨶ ᩉᩮ᩠ᨲᩩᩅ᩵ᩤᩈᩥᨦ᩠ᩉ᩼ᨴᩰᨾᩢ᩠ᨶᨩ᩵ᩣ᩠ᨦᨴ᩠ᨿᩅ
+  </Fragment>
+</SideBySide>
+
+Predicting the diplomatic line first lets the model anchor on the ink shapes actually printed on the page before resolving ambiguous marks into modern vowels and tones.
+
+### 2. Reconstructing Two Historical Lead-Type Fonts
+
+Because no labeled line-level dataset existed for printed Lanna, I needed realistic synthetic training images. Building on the digitized Mission Press glyph outlines created by Rangsiwut Chaisin under SIL OFL 1.1 [^6], I reconstructed two historical OpenType fonts:
+
+- **`LannaPresbyterian1906`** reproduces the 1906 American Mission Press type-case, including its merged consonant shapes, below-base ligatures, and stacked *Mai Sat* marks.
+- **`LannaPresbyterianSynth`** models 1952–1954 Chiang Mai lead type across the full modern Tai Tham character inventory, including rare independent vowels (ᩍ–ᩑ).
+
+Each synthetic line is shaped with HarfBuzz over real archival paper and microfilm background patches under five print-degradation profiles (crisp print, heavy ink spread, faint broken strokes, microfilm shadow, and severe microfilm noise).
+
+<figure>
+  ![Historical e-60 line crops from 1896 to 1954 on the left compared against reconstructed HarfBuzz synthetic training lines on the right](pappim-specimens.png)
+  <figcaption><strong class="text-foreground">Figure 1.</strong> Historical <em>e-60</em> line scans across four print and scan conditions (left) compared with synthetic training lines rendered using our reconstructed 1906 and 1954 lead-type fonts (right).</figcaption>
+</figure>
+
+To keep noisy OCR guesses out of synthetic pretraining, every synthetic line is rendered strictly from human-typed Tai Tham text with zero page overlap against the benchmark. Stage 1 pretraining draws from Northern Thai Scripture (9,601 verses from Wycliffe Thai Foundation [^7]), Northern Thai Wikipedia (1,839 spans), Wiktionary (44 sentences and 3,800 words), Ponlawat Weerapanpisit's Lanna Lexicon (12,010 words [^8]), Wikidata labels, and primer tables.
+
+<Callout variant="note" title="Source licenses and public data splits">
+  Northern Thai Scripture is licensed under `CC-BY-ND-4.0`, which allows internal adaptation for model training as long as modified derivatives are not redistributed. Synthetic line images rendered from Bible verses were therefore used strictly internally during Stage 1 pretraining and are never shared. For public release, [**Pappim-Lanna-Synthetic**](https://huggingface.co/datasets/themes12/Pappim-Lanna-Synthetic) (`CC-BY-SA-4.0`, 5,200 lines) is rendered solely from Wikimedia, lexicon, Wikidata, and primer text, while [**Lanna-Bible-Text**](https://huggingface.co/datasets/themes12/Lanna-Bible-Text) (`CC-BY-ND-4.0`) packages the unmodified parallel Scripture verses verbatim.
+</Callout>
+
+### 3. Training Four Open Vision-Language Models
+
+Before recognition, a layout-aware page segmenter crops full book scans into ordered line images. It trims top running headers, applies local thresholding to dark microfilm borders, detects two-column dividers, and pairs English dictionary headwords with their indented Tai Tham definitions, producing 62,740 line crops across 2,766 text pages.
+
+Rather than relying on a single architecture, I tested seven candidate vision-language models (VLMs) in Stage 1 and selected the top four models across three distinct model families. All four fine-tuned checkpoints are released openly on Hugging Face under `Apache-2.0`:
+
+- [Pappim-Qwen3.5-4B](https://huggingface.co/themes12/Pappim-Qwen3.5-4B) — 4B parameters (~9.5 GB VRAM in `bfloat16`), recommended default balance of speed and accuracy
+- [Pappim-Typhoon2-2B](https://huggingface.co/themes12/Pappim-Typhoon2-2B) — 2B parameters (~4.8 GB VRAM), lightweight OCR backbone pretrained on Thai documents
+- [Pappim-Ministral3-3B](https://huggingface.co/themes12/Pappim-Ministral3-3B) — 3B parameters (~8.2 GB VRAM), Pixtral vision encoder paired with a Ministral decoder
+- [Pappim-Qwen3.8-27B](https://huggingface.co/themes12/Pappim-Qwen3.8-27B) — 27B parameters (~54 GB VRAM), highest single-model accuracy
+
+Each model was trained at native 1:1 line resolution using LoRA across linear layers in both the vision encoder and language decoder, with extra loss weight placed on combining vowel, medial, and tone tokens, across three page-disjoint stages:
+
+1. **Stage 1 (Synthetic and seed adaptation):** Pretraining on up to 120,000 synthetic lines followed by fine-tuning on 588 human-verified book lines.
+2. **Stage 2 (Cross-model real data expansion):** The three compact models (2B–4B) transcribed 7,339 unlabeled lines from 461 non-benchmark pages and routed disputed lines to the 27B model. Filtering for valid syllable order and diplomatic-to-normalized consistency retained 3,615 real lines, mixed 70:30 with synthetic lines into 14,000 training examples.
+3. **Stage 3 (Targeted refinement):** A short 90–110 step warm-start run adding 5,000 targeted synthetic lines covering rare lower consonant stacks, single versus doubled *Mai Sat*, and independent vowels.
+
+### 4. Multi-Model ROVER Voting
+
+In low-resource OCR, any single model can make systematic mistakes on unfamiliar typefaces or noisy microfilm. At inference, Pappim aligns the character outputs from all four models and runs weighted ROVER voting [^9]. A syllable-order guard verifies every voted string: if a voted normalized string breaks valid syllable ordering, the pipeline converts the voted diplomatic string by rule or falls back to the highest-weighted valid model, guaranteeing **100.0% valid syllable order** across the entire corpus.
+
+## Benchmark Results
+
+To evaluate accuracy without page leakage, I built **Pappim-Bench Extended**, a 373-line human-verified benchmark (16,874 diplomatic characters) sampled across eight historical books printed between 1896 and 1954, covering four layout families and both 1906 and 1954 lead-type font styles, along with a 74-line hard subset (**Core-74**). Every page appearing in the benchmark was excluded from all training stages.
+
+<p class="text-muted-foreground mt-8 -mb-4 text-[0.86em] leading-[1.45]"><strong class="text-foreground">Table 1.</strong> Model specifications and three-stage training progression on Core-74 and Pappim-Bench Extended (373 lines). Best value per column in bold, second best underlined. Every system achieves 100.0% valid syllable order.</p>
+
+| Model | Backbone | VRAM | Stage 1 Core-74 CER | Stage 2 Core-74 CER | Stage 3 Core-74 CER | Ext-373 Dip CER | Ext-373 Norm CER | Ext-373 Exact Line |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Pappim-Typhoon2-2B** | `typhoon-ocr2-2b` | 4.8 GB | 7.94% | 6.34% | 6.31% | 5.41% | 5.92% | 29.22% |
+| **Pappim-Ministral3-3B** | `Ministral-3-3B-2512` | 8.2 GB | 8.04% | 7.25% | 6.25% | 5.74% | 6.19% | 26.54% |
+| **Pappim-Qwen3.5-4B** | `Qwen3.5-4B` | 9.5 GB | <u>7.61%</u> | 6.91% | 6.28% | 5.16% | 5.60% | <u>31.37%</u> |
+| **Pappim-Qwen3.8-27B** | `Qwen3.8-27B` | 54.0 GB | <u>7.61%</u> | <u>6.16%</u> | <u>5.88%</u> | <u>5.06%</u> | <u>5.36%</u> | 30.83% |
+| **Pappim ROVER (4-way)** | Multi-family voting | — | **5.82%** | **5.79%** | **5.40%** | **3.68%** | **4.10%** | **38.87%** |
+
+Expanding real book lines from 588 in Stage 1 to 3,615 in Stage 2 lowered error across every backbone, and Stage 3's targeted synthetic lines improved every model further. Among single models, **Pappim-Qwen3.8-27B** reaches **5.06% diplomatic CER**, while **Pappim-Qwen3.5-4B** comes remarkably close at **5.16% diplomatic CER** using under 10 GB of VRAM.
+
+Combining all four models with ROVER drops diplomatic CER to **3.68%** (**96.32% character accuracy**, or 573 character edits across 16,874 characters) and normalized CER to **4.10%**, a **27.3% relative error reduction** over the 27B model alone. The per-book breakdown in Table 2 shows why architectural diversity helps so much:
+
+<p class="text-muted-foreground mt-8 -mb-4 text-[0.86em] leading-[1.45]"><strong class="text-foreground">Table 2.</strong> Strict diplomatic CER (%) across all eight benchmark books on Pappim-Bench Extended. Best value per row in bold, second best underlined.</p>
+
+| Historical Volume | Year | Layout & Scan Type | Pappim ROVER | Qwen3.8-27B | Qwen3.5-4B | Typhoon2-2B | Ministral3-3B |
+| :--- | :---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| `E-60--01` *Pilgrim's Progress* | 1932 | Dharma prose, heavy ink | **3.85%** | <u>4.20%</u> | 5.50% | 4.46% | 5.50% |
+| `E-60--02` *Civil Law Lectures 1–2* | c. 1897 | Legal prose, crisp 1906 type | **3.48%** | <u>4.34%</u> | 4.38% | 4.81% | 4.65% |
+| `E-60--03` *Lao Second Reader* | 1913 | School primer | **4.76%** | <u>5.01%</u> | 6.29% | 6.24% | 6.96% |
+| `E-60--46` *An English–Laos Dictionary* | 1906 | Bilingual dictionary | **3.56%** | 5.93% | 5.34% | 5.64% | <u>5.04%</u> |
+| `E-60--48` *Northern Thai Primer* | 1954 | 1954 lead-type primer | **3.50%** | 6.80% | <u>5.02%</u> | 8.04% | 9.28% |
+| `E-60--49` *Lanna Legal Code* | 1950 | Single-column law | **3.45%** | 5.21% | <u>5.06%</u> | 5.39% | 5.10% |
+| `E-60--55` *Lao Geography* | 1896 | Two-column prose | **3.99%** | 6.36% | <u>5.40%</u> | 6.19% | 6.03% |
+| `E-60--59` *Sirikitisap Newspaper* | 1913 | 35mm microfilm | **3.06%** | 4.11% | 4.72% | <u>4.07%</u> | 4.79% |
+
+No single model dominates every book. **Ministral3-3B** leads single models on the 1906 bilingual dictionary (`5.04%`), **Typhoon2-2B** leads on the 1913 microfilm newspaper (`4.07%`), and **Qwen3.5-4B** leads on the 1954 primer (`5.02%`, where larger and smaller backbones sit between `6.80%` and `9.28%`). Because their errors do not line up in the same places, ROVER outperforms every individual model on every book.
+
+## Exploring the 34-Volume Corpus
+
+Running the four-model ensemble across all 34 surviving *e-60* volumes produced **62,740 line transcriptions (3,241,751 normalized characters)** across 2,766 pages with **100.00% valid syllable order**, including 41,213 lines from 26 unseen books that never appeared in training or evaluation. Out of the full corpus, **43,216 lines (68.9%)** reach strong multi-model consensus and are flagged as ready for downstream tasks.
+
+To make these books easy to read and verify, I built a web reader at **[pappim-lanna.t3m.dev](https://pappim-lanna.t3m.dev/)** showing zoomable page scans beside line-linked diplomatic and normalized transcriptions rendered in our matching 1906 and 1954 fonts, with per-line agreement badges (`4/4`, `3/4`, `2/4`) highlighting lines that human editors may want to inspect first.
+
+<figure>
+  ![Pappim web reader displaying page 1 of the 1932 Chiang Mai edition of Pilgrim's Progress on the left beside line-by-line Tai Tham transcriptions and 4/4 or 3/4 agreement badges on the right](../../../../public/static/pappim.png)
+  <figcaption><strong class="text-foreground">Figure 2.</strong> The <a href="https://pappim-lanna.t3m.dev/">Pappim web reader</a> displaying a 1932 Mission Press page scan beside line-by-line Tai Tham transcriptions and four-model agreement badges.</figcaption>
+</figure>
+
+Digging through the transcribed books also surfaces local history and everyday *Kam Mueang* vocabulary that modern LLMs do not know. In the 1896 *Lao Geography* (`E-60--55`), students learn planetary rotation by pushing a stick through a pomelo (ᩈᩫ᩶ᨾ᩠ᨾᩋᩰ) to picture Earth's *Axis* (ᩋᩯ᩠ᨠᨪᩥ᩠ᩈ), while the c. 1897 *Civil Law Lectures* (`E-60--02`) lists its price on the title page as one Indian rupee (᪁ ᩁᩪᨻᩮ᩠ᨿ), sold at Nan Wong's shop beside the inner Tha Phae Gate in Chiang Mai. And on page 16 of the 1906 *An English–Laos Dictionary* (`E-60--46`), all four models unanimously (`4/4`) transcribe authentic *Kam Mueang* glosses where modern LLMs usually substitute Central Thai words:
+
+<SideBySide leftTitle="1906 Dictionary Glosses (E-60--46, p. 16)" rightTitle="English Headword & Kam Mueang Reading">
+  <Fragment slot="left">
+    ᨴᩬ᩶ᨦ
+
+    ᨴᩦ᩵ᩁᩢ᩠ᨠ
+
+    ᩃᩪ᩵ᨾ  ᨴᩢ᩠ᨦᩃᩪ᩵ᨾ
+
+    ᨸᩬᨷᩋᩯ᩠ᩅ  ᩈᩣ᩠ᨿᩁ᩶ᩣ᩠ᨦᩋᩯ᩠ᩅ
+
+    ᨲᩢ᩠᩵ᨦ  ᨲᩢ᩠᩵ᨦᨿᩣ᩠ᩅ
+
+    ᨣᩰᩫ᩠᩶ᨦ
+  </Fragment>
+  <Fragment slot="right">
+    **Belly:** *thong*
+
+    **Beloved:** *thi hak*
+
+    **Below:** *lum, tang lum*
+
+    **Belt:** *pop aew, sai hang aew*
+
+    **Bench:** *tang, tang yao*
+
+    **Bend:** *kong*
+  </Fragment>
+</SideBySide>
+
+All datasets, fonts, and models are separated into dedicated repositories according to their upstream licenses (without redistributing the full original *e-60* PDF scans):
+
+<p class="text-muted-foreground mt-8 -mb-4 text-[0.86em] leading-[1.45]"><strong class="text-foreground">Table 3.</strong> Released technical report, open datasets, historical fonts, models, and web reader in the Pappim ecosystem.</p>
+
+| Resource | License | Scope and Contents |
+| :--- | :--- | :--- |
+| [**Technical Report (Zenodo)**](https://doi.org/10.5281/zenodo.25132607) | `CC-BY-4.0` | Full 6-page technical paper ([PDF](https://zenodo.org/records/25132607/files/pappim_technical_report.pdf?download=1), DOI `10.5281/zenodo.25132607`) |
+| [**Pappim-Lanna**](https://huggingface.co/datasets/themes12/Pappim-Lanna) | `CC-BY-4.0` | 62,740-line corpus across 34 books (3.24M chars) and 373-line human-verified benchmark |
+| [**Pappim-Lanna-Synthetic**](https://huggingface.co/datasets/themes12/Pappim-Lanna-Synthetic) | `CC-BY-SA-4.0` | 5,000 train and 200 validation synthetic lead-type lines from Wikimedia, lexicon, and Wikidata text |
+| [**Lanna-Bible-Text**](https://huggingface.co/datasets/themes12/Lanna-Bible-Text) | `CC-BY-ND-4.0` | 9,601 verbatim parallel Northern Thai Scripture verses in Tai Tham and Thai scripts |
+| **LannaPresbyterian Fonts** | `SIL OFL 1.1` | Reconstructed 1906 and 1954 Chiang Mai lead-type OpenType fonts (bundled in `Pappim-Lanna`) |
+| **Pappim VLMs (2B–27B)** | `Apache-2.0` | Four merged `bfloat16` checkpoints and LoRA adapters ([4B](https://huggingface.co/themes12/Pappim-Qwen3.5-4B), [2B](https://huggingface.co/themes12/Pappim-Typhoon2-2B), [3B](https://huggingface.co/themes12/Pappim-Ministral3-3B), [27B](https://huggingface.co/themes12/Pappim-Qwen3.8-27B)) |
+| [**Pappim Web Reader**](https://pappim-lanna.t3m.dev/) | Web app | Side-by-side page scans, diplomatic and normalized text, search, and model agreement badges |
+
+## Limitations and Final Thoughts
+
+1. **Font and script coverage:** The current Pappim models are trained specifically for Chiang Mai lead-type books printed between 1896 and 1964. They do not yet support other Tai Tham font styles, such as modern digital typefaces or regional Tai Khün and Tai Lü fonts, nor do they cover handwritten palm-leaf (*bai lan*) and *pap sa* manuscripts. Because the synthetic HarfBuzz renderer and training pipeline are not tied to one typeface, these models can be trained further on additional Tai Tham fonts and writing styles.
+2. **Complex tabular layouts:** Our page segmenter works well on single-column prose, two-column text, and bilingual dictionaries, but struggles on dense or damaged tables such as the 42-year lunar calendar (`E-60--45`, where majority model agreement drops to 13.6%).
+3. **Context-dependent short words:** Normalized output resolves regular historical punch substitutions cleanly, yet short or rare words where one printed mark maps to multiple valid *Kam Mueang* or Pali readings still depend on surrounding sentence context.
+4. **Practical single-GPU deployment:** Running the full four-model ROVER ensemble requires 54 GB of VRAM for the 27B model, which is overkill for quick local inference. For everyday use on a single GPU, **Pappim-Qwen3.5-4B** runs in ~9.5 GB of VRAM and reaches 5.16% diplomatic CER on its own.
+
+## Future Work
+
+With 62,740 lines of historical printed Lanna now available in clean Unicode, I plan to focus next on two directions:
+
+1. Extending synthetic rendering and fine-tuning to modern digital Tai Tham fonts, regional Tai Khün and Tai Lü typefaces, and handwritten manuscript collections.
+2. Building automatic Lanna-to-Thai transliteration on top of the 43,216 high-agreement corpus lines, alongside human-in-the-loop proofreading of low-agreement lines, to enable Thai-script search, parallel reading, and broader access for historians, researchers, and anyone who reads Thai script.
+
+I am deeply grateful to Rangsiwut Chaisin for digitizing the original *Tai Tham American Presbyterian* outlines (SIL OFL 1.1) that made our font reconstructions possible, Norraseth Kaeokhamloed for creating the *Talom* typeface used across this site, and the historical Chiang Mai Mission Press pioneers Samuel C. Peoples and David G. Collins (1892). Special thanks as well to the *e-60 Wannaphim Lanna* project at Chiang Mai University and NSTDA Northern Network (Udom Rungrueangsri and Jeerayut Chaijaruwanich), Payap University Archives, Thawee Swangpanyangkoon, Anatole-Roger Peltier, Wat Khuan Kha Ma, Wat Pa Daet, Wat Tha Thum, Wat That Kham, Wat Nong Pla Man, Ponlawat Weerapanpisit, Wikimedia contributors, and Wycliffe Thai Foundation.
+
+Thank you for reading! Feel free to browse the books at [pappim-lanna.t3m.dev](https://pappim-lanna.t3m.dev/), read the [technical report on Zenodo](https://doi.org/10.5281/zenodo.25132607), or try out the datasets and models on Hugging Face.
+
+[^1]: McGilvary, D. (1912). *A Half Century Among the Siamese and the Lao: An Autobiography*. Fleming H. Revell Company, New York.
+[^2]: Rungrueangsri, U., & Chaijaruwanich, J. (2009). *The e-60 Wannaphim Lanna Project: Documentary Data Production for Manuscript Preservation and New-Generation Lanna Scholar Development*. Chiang Mai University and NSTDA Northern Network.
+[^3]: Inkeaw, P., Charoenkwan, P., Huang, H.-L., Marukatat, S., & Chaijaruwanich, J. (2017). Recognition of Handwritten Lanna Dhamma Characters Using a Set of Optimally Designed Moment Features. *International Journal on Document Analysis and Recognition*, 20(4), 259–274.
+[^4]: Rukwong, N., Maneerat, P., Nakjai, P., & Phiranawong, S. (2026). Northern Thailand Lanna Script Localization and Classification with YOLO Technique. *ICIC Express Letters, Part B: Applications*, 17(6), 571–579. https://doi.org/10.24507/icicelb.17.06.571
+[^5]: Unicode Consortium. (2024). *The Unicode Standard, Version 16.0, Section 16.7: Tai Tham*. Unicode, Inc., Mountain View, CA. https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-16/
+[^6]: Chaisin, R. (2021). *Tai Tham American Presbyterian Regular* (SIL Open Font License 1.1). Vector digitization of historical Chiang Mai Mission Press lead type.
+[^7]: Wycliffe Thai Foundation. (2026). *Holy Bible New Testament and Old Testament Selections in Northern Thai (Kam Mueang, ISO 639-3: nod) in Tai Tham and Thai Scripts* (`CC-BY-ND 4.0`). https://www.wycliffethai.com/
+[^8]: Weerapanpisit, P. (2024). *Lanna Lexicon: Lexicon of Words in Lanna Language Written in Tai Tham Script*. https://github.com/ponlawat-w/lanna-lexicon
+[^9]: Fiscus, J. G. (1997). A Post-Processing System to Yield Reduced Word Error Rates: Recognizer Output Voting Error Reduction (ROVER). In *Proc. IEEE Workshop on Automatic Speech Recognition and Understanding (ASRU)*, 347–354.
