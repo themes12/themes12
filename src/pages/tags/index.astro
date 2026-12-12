@@ -1,33 +1,47 @@
 ---
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
-import Link from '@/components/Link.astro'
 import PageHead from '@/components/PageHead.astro'
-import { badgeVariants } from '@/components/ui/badge'
 import Layout from '@/layouts/Layout.astro'
 import { getSortedTags } from '@/lib/data-utils'
-import { Icon } from 'astro-icon/components'
 
 const sortedTags = await getSortedTags()
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="Tags" />
-  <Breadcrumbs items={[{ label: 'Tags', icon: 'lucide:tags' }]} />
+<Layout class="site-column">
+  <PageHead
+    slot="head"
+    title="Tags"
+    description="Browse posts on t3m.dev by topic: Lanna (Tai Tham) script, NLP, LLMs, research, and low-resource languages."
+  />
 
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap gap-2">
+  <header class="pt-10 pb-2 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      Tags
+    </h1>
+    <p class="text-muted-foreground mt-2 text-[1.0625rem]">
+      Every topic on the site, with the number of posts under it.
+    </p>
+  </header>
+
+  <table class="mt-8 w-full text-[1.0625rem] tabular-nums">
+    <thead class="border-rule border-y-[1.5px]">
+      <tr>
+        <th class="py-2 text-left font-semibold">Tag</th>
+        <th class="py-2 text-right font-semibold">Posts</th>
+      </tr>
+    </thead>
+    <tbody class="border-rule border-b-[1.5px]">
       {
         sortedTags.map(({ tag, count }) => (
-          <Link
-            href={`/tags/${tag}`}
-            class={badgeVariants({ variant: 'muted' })}
-          >
-            <Icon name="lucide:hash" class="size-3" />
-            {tag}
-            <span class="text-muted-foreground ml-1.5">({count})</span>
-          </Link>
+          <tr class="border-border border-b-[0.75px] last:border-b-0">
+            <td class="py-2.5">
+              <a href={`/tags/${tag}/`} class="ink-link">
+                {tag}
+              </a>
+            </td>
+            <td class="text-muted-foreground py-2.5 text-right">{count}</td>
+          </tr>
         ))
       }
-    </div>
-  </div>
+    </tbody>
+  </table>
 </Layout>

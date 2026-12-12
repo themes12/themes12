@@ -3,86 +3,104 @@ import { cn } from '@/lib/utils'
 import { Icon } from 'astro-icon/components'
 
 interface Props {
-    leftTitle?: string
-    rightTitle?: string
-    class?: string
+  leftTitle?: string
+  rightTitle?: string
+  class?: string
 }
 
 const { leftTitle, rightTitle, ...rest } = Astro.props
+const columns = [
+  { title: leftTitle, slot: 'left' },
+  { title: rightTitle, slot: 'right' },
+] as const
 ---
 
-<div
-    class={cn(
-        'not-prose side-by-side my-6 grid grid-cols-1 gap-x-0 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]',
-        rest.class,
-    )}
+<figure
+  class={cn(
+    'side-by-side border-rule my-8 grid grid-cols-1 border-y-[1.5px] md:grid-cols-2',
+    rest.class,
+  )}
 >
-    <div class="group relative flex flex-col gap-2 px-1">
-        {
-            leftTitle && (
-                <span class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    {leftTitle}
-                </span>
-            )
-        }
-        <div class="prose max-w-none text-sm leading-relaxed" data-copy-target>
-            <slot name="left" />
-        </div>
-        <button
-            class="text-muted-foreground hover:text-foreground absolute top-0 right-0 cursor-pointer rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100"
-            data-copy-btn
-            title="Copy to clipboard"
+  {
+    columns.map((column, index) => (
+      <div
+        class={cn(
+          'flex min-w-0 flex-col',
+          index === 1 &&
+            'border-border border-t-[0.75px] md:border-t-0 md:border-l-[0.75px]',
+        )}
+      >
+        <div
+          class={cn(
+            'border-rule flex items-center justify-between gap-3 border-b-[0.75px] py-2',
+            index === 0 ? 'md:pr-5' : 'md:pl-5',
+          )}
         >
-            <Icon name="lucide:copy" class="size-3.5" />
-        </button>
-    </div>
-
-    <div class="border-border mx-4 hidden border-2 border-l md:block"></div>
-    <hr class="border-border md:hidden" />
-
-    <div class="group relative flex flex-col gap-2 px-1">
-        {
-            rightTitle && (
-                <span class="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    {rightTitle}
-                </span>
-            )
-        }
-        <div class="prose max-w-none text-sm leading-relaxed" data-copy-target>
-            <slot name="right" />
-        </div>
-        <button
-            class="text-muted-foreground hover:text-foreground absolute top-0 right-0 cursor-pointer rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100"
+          <span class="section-heading">{column.title ?? ''}</span>
+          <button
+            type="button"
+            class="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-[0.8125rem] transition-colors duration-150"
             data-copy-btn
-            title="Copy to clipboard"
+            aria-label={column.title ? `Copy ${column.title}` : 'Copy text'}
+          >
+            <Icon name="lucide:copy" class="size-3.5" aria-hidden="true" />
+            <span data-copy-label>Copy</span>
+          </button>
+        </div>
+        <div
+          class={cn(
+            'side-by-side-body py-3',
+            index === 0 ? 'md:pr-5' : 'md:pl-5',
+          )}
+          data-copy-target
         >
-            <Icon name="lucide:copy" class="size-3.5" />
-        </button>
-    </div>
-</div>
+          {index === 0 ? <slot name="left" /> : <slot name="right" />}
+        </div>
+      </div>
+    ))
+  }
+</figure>
+
+<style>
+  .side-by-side-body {
+    font-size: 0.92em;
+    line-height: 1.85;
+  }
+
+  .side-by-side-body > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .side-by-side-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>
 
 <script>
-    document.addEventListener('astro:page-load', () => {
-        document
-            .querySelectorAll('.side-by-side [data-copy-btn]')
-            .forEach((btn) => {
-                btn.addEventListener('click', async () => {
-                    const container =
-                        btn.parentElement?.querySelector('[data-copy-target]')
-                    if (!container) return
-                    const text = container.textContent?.trim() ?? ''
-                    await navigator.clipboard.writeText(text)
-
-                    const icon = btn.querySelector('svg')
-                    if (icon) {
-                        btn.classList.add('!opacity-100')
-                        icon.style.color = 'var(--color-green-500)'
-                        setTimeout(() => {
-                            icon.style.color = ''
-                            btn.classList.remove('!opacity-100')
-                        }, 1500)
-                    }
-                })
-            })
-    })
+  document.addEventListener('astro:page-load', () => {
+    document
+      .querySelectorAll<HTMLButtonElement>('.side-by-side [data-copy-btn]')
+      .forEach((btn) => {
+        if (btn.dataset.bound) return
+        btn.dataset.bound = 'true'
+        btn.addEventListener('click', async () => {
+          const container = btn
+            .closest('div.flex-col')
+            ?.querySelector('[data-copy-target]')
+          const label = btn.querySelector('[data-copy-label]')
+          if (!container || !label) return
+          try {
+            await navigator.clipboard.writeText(
+              container.textContent?.trim() ?? '',
+            )
+            label.textContent = 'Copied'
+          } catch {
+            label.textContent = 'Copy failed'
+          }
+          setTimeout(() => {
+            label.textContent = 'Copy'
+          }, 1600)
+        })
+      })
+  })
 </script>

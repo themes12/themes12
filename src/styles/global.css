@@ -3,12 +3,14 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
-  --font-sans:
-    Geist, 'Google Sans', 'Talom', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif:
+    'STIX Two Text Variable', 'STIX Two Text', 'Talom', Georgia,
+    'Times New Roman', serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Noto Color Emoji';
+  --font-sans: var(--font-serif);
   --font-mono:
-    Geist Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', 'Courier New', monospace;
+    'Inconsolata Variable', Inconsolata, ui-monospace, SFMono-Regular, Menlo,
+    Consolas, 'Liberation Mono', monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -24,71 +26,230 @@
 
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-rule: var(--rule);
+  --color-link: var(--link);
+
+  --breakpoint-md: 48rem;
 }
 
-@font-face {
-  font-family: 'Geist';
-  src: url('/fonts/GeistVF.woff2') format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('/fonts/GeistMonoVF.woff2') format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Google Sans';
-  src: url('/fonts/GoogleSans-Regular.ttf') format('truetype');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* Tai Tham (Lanna) glyphs come from Talom, scaled up so stacked marks stay legible next to Latin text. */
 @font-face {
   font-family: 'Talom';
   src: url('/fonts/Talom-Regular.ttf') format('truetype');
-  font-weight: 400;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+1A20-1AAF;
+  size-adjust: 118%;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #ffffff;
+  --foreground: #161616;
+  --primary: #161616;
+  --primary-foreground: #ffffff;
+  --muted: #f2f2f0;
+  --muted-foreground: #5b5b5b;
+  --destructive: #9b1c1c;
+  --destructive-foreground: #ffffff;
+  --border: #d6d6d3;
+  --ring: #1a3a8a;
+  --rule: #161616;
+  --link: #1a3a8a;
+  --note: #1a3a8a;
+  --caution: #7a4b00;
+  --danger: #9b1c1c;
+  --selection: #d9e1f7;
+
+  --rule-heavy: 1.5px;
+  --rule-light: 0.75px;
+  --column: 47.5rem;
 }
 
 [data-theme='dark'] {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.556 0 0);
+  --background: #17181a;
+  --foreground: #e6e4df;
+  --primary: #e6e4df;
+  --primary-foreground: #17181a;
+  --muted: #222326;
+  --muted-foreground: #a6a39d;
+  --destructive: #f09a8f;
+  --destructive-foreground: #17181a;
+  --border: #3a3b3f;
+  --ring: #a9bdf5;
+  --rule: #e6e4df;
+  --link: #a9bdf5;
+  --note: #a9bdf5;
+  --caution: #e3b860;
+  --danger: #f09a8f;
+  --selection: #2f3b5c;
 }
 
 @layer base {
-
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    @apply border-border outline-ring/50 tracking-tight;
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  body {
+    font-feature-settings:
+      'kern' 1,
+      'liga' 1;
+  }
+
+  ::selection {
+    background: var(--selection);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--link);
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  /* booktabs-style rules */
+  .rule-heavy {
+    border-color: var(--rule);
+    border-bottom-width: var(--rule-heavy);
+  }
+
+  .rule-light {
+    border-color: var(--rule);
+    border-bottom-width: var(--rule-light);
+  }
+
+  .site-column {
+    width: 100%;
+    max-width: var(--column);
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tags: square hairline labels, no fill, no radius. The only boxed element on the site. */
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.0625rem 0.4375rem 0.125rem;
+    border: var(--rule-light) solid
+      color-mix(in oklab, var(--foreground) 22%, var(--background));
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--muted-foreground);
+    transition:
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  a.tag:hover {
+    color: var(--foreground);
+    border-color: var(--foreground);
+  }
+
+  @media (pointer: coarse) {
+    .tag {
+      padding: 0.25rem 0.5rem;
+    }
+  }
+
+  /* Labelled facts, as on a paper's front matter: small label above each value. */
+  .fact-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    margin: 0;
+  }
+
+  .fact-list dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .fact-list dd {
+    margin: 0.125rem 0 0;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .fact-list-mono dd {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+
+  .section-heading {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .ink-link {
+    color: var(--link);
+    text-decoration-line: underline;
+    text-decoration-thickness: 0.06em;
+    text-decoration-color: color-mix(in oklab, var(--link) 35%, transparent);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 160ms ease-out;
+  }
+
+  .ink-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .quiet-link {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 0.06em;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 160ms ease-out;
+  }
+
+  .quiet-link:hover {
+    text-decoration-color: currentColor;
   }
 }

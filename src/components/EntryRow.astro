@@ -1,0 +1,83 @@
+---
+import type { IndexEntry } from '@/lib/data-utils'
+import TagList from '@/components/TagList.astro'
+import { cn, markSelf } from '@/lib/utils'
+
+interface Props {
+  entry: IndexEntry
+  /** month: "Aug 2026" for mixed indexes; day: "Feb 20" inside a year group */
+  dateStyle?: 'month' | 'day'
+  headingLevel?: 'h2' | 'h3'
+  class?: string
+}
+
+const {
+  entry,
+  dateStyle = 'month',
+  headingLevel: Heading = 'h3',
+  class: className,
+} = Astro.props
+
+// Papers and projects are dated by month only, so they never show a day.
+const dateFormat: Intl.DateTimeFormatOptions =
+  dateStyle === 'month'
+    ? { month: 'short', year: 'numeric' }
+    : entry.kind === 'paper' || entry.kind === 'project'
+      ? { month: 'short' }
+      : { month: 'short', day: 'numeric' }
+const dateLabel = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  ...dateFormat,
+}).format(entry.date)
+
+// Papers list their authors; the site's author is set in bold, as on a CV.
+const descriptionParts =
+  entry.kind === 'paper'
+    ? markSelf(entry.description)
+    : [{ text: entry.description, self: false }]
+---
+
+<li
+  class={cn(
+    'border-border grid grid-cols-1 gap-x-6 gap-y-1 border-b-[0.75px] py-5 sm:grid-cols-[7rem_minmax(0,1fr)]',
+    className,
+  )}
+>
+  <div class="pt-[0.2rem]">
+    <time
+      datetime={entry.date.toISOString().slice(0, 10)}
+      class="text-muted-foreground block text-[1rem] tabular-nums sm:text-[1.0625rem]"
+      >{dateLabel}</time
+    >
+    {
+      entry.aside && (
+        <span class="text-muted-foreground mt-0.5 block text-[0.875rem] leading-[1.35]">
+          {entry.aside}
+        </span>
+      )
+    }
+  </div>
+  <div class="min-w-0">
+    <Heading class="text-[1.3125rem] leading-[1.3] font-semibold sm:text-[1.375rem]">
+      <a
+        href={entry.href}
+        class="quiet-link"
+        target={entry.external ? '_blank' : undefined}
+        rel={entry.external ? 'noopener noreferrer' : undefined}
+        >{entry.title}{
+          entry.external && <span class="sr-only"> (opens in a new tab)</span>
+        }</a
+      >
+    </Heading>
+    <p
+      class="mt-1 max-w-[60ch] text-[1.0625rem] leading-[1.55] text-[color-mix(in_oklab,var(--foreground)_78%,var(--background))]"
+    >
+      {
+        descriptionParts.map((part) =>
+          part.self ? <strong class="font-semibold">{part.text}</strong> : part.text,
+        )
+      }{entry.venue && <>. <i>{entry.venue}</i>.</>}
+    </p>
+    {entry.tags && <TagList tags={entry.tags} linked class="mt-2.5" />}
+  </div>
+</li>

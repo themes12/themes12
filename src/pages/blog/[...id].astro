@@ -1,14 +1,14 @@
 ---
-import BlogCard from '@/components/BlogCard.astro'
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
+import EntryRow from '@/components/EntryRow.astro'
+import FactList, { type Fact } from '@/components/FactList.astro'
 import PostHead from '@/components/PostHead.astro'
 import PostNavigation from '@/components/PostNavigation.astro'
 import SubpostsHeader from '@/components/SubpostsHeader.astro'
 import SubpostsSidebar from '@/components/SubpostsSidebar.astro'
 import TOCHeader from '@/components/TOCHeader.astro'
 import TOCSidebar from '@/components/TOCSidebar.astro'
-import { badgeVariants } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import TagList from '@/components/TagList.astro'
+import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
 import {
   getAdjacentPosts,
@@ -42,6 +42,8 @@ const post = Astro.props
 const currentPostId = Astro.params.id
 const { Content, headings } = await render(post)
 const authors = await parseAuthors(post.data.authors ?? [])
+const authorNames =
+  authors.length > 0 ? authors.map((author) => author.name) : [SITE.author]
 
 const isCurrentSubpost = isSubpost(currentPostId)
 const navigation = await getAdjacentPosts(currentPostId)
@@ -57,11 +59,35 @@ const combinedReadingTime =
     ? await getCombinedReadingTime(currentPostId)
     : null
 
+// Front matter as labelled facts, the way a paper sets its byline.
+const minutes = (time: string) => time.replace(/ read$/, '')
+const facts: Fact[] = [
+  { label: authorNames.length > 1 ? 'Authors' : 'Author', value: authorNames.join(', ') },
+  {
+    label: 'Published',
+    value: formatDate(post.data.date),
+    datetime: post.data.date.toISOString().slice(0, 10),
+  },
+  { label: 'Reading time', value: minutes(postReadingTime) },
+  ...(combinedReadingTime && combinedReadingTime !== postReadingTime
+    ? [{ label: 'With all parts', value: minutes(combinedReadingTime) }]
+    : []),
+  ...(subpostCount > 0 ? [{ label: 'Parts', value: String(subpostCount) }] : []),
+]
+
 const tocSections = await getTOCSections(currentPostId)
 const isGrouped = await isGroupedPost(currentPostId)
 const groupedSubposts = isGrouped
   ? await getSubpostsForParent(currentPostId)
   : []
+const groupedReadingTimes = new Map(
+  await Promise.all(
+    groupedSubposts.map(
+      async (subpost) =>
+        [subpost.id, await getPostReadingTime(subpost.id)] as const,
+    ),
+  ),
+)
 ---
 
 <Layout>
@@ -83,128 +109,55 @@ const groupedSubposts = isGrouped
       ) && <TOCHeader slot="table-of-contents" headings={headings} />
   }
 
-  <section
-    class="grid grid-cols-[minmax(0px,1fr)_min(calc(var(--breakpoint-md)-2rem),100%)_minmax(0px,1fr)] gap-y-6"
+  <div
+    class="grid grid-cols-[minmax(0,1fr)_min(var(--column),100%)_minmax(0,1fr)]"
   >
-    <div class="col-start-2">
-      <Breadcrumbs
-        items={[
-          { href: '/blog', label: 'Blog', icon: 'lucide:library-big' },
-          ...(isCurrentSubpost && parentPost
-            ? [
-                {
-                  href: `/blog/${parentPost.id}`,
-                  label: parentPost.data.title,
-                  icon: 'lucide:book-open',
-                },
-                {
-                  href: `/blog/${currentPostId}`,
-                  label: post.data.title,
-                  icon: 'lucide:file-text',
-                },
-              ]
-            : [
-                {
-                  href: `/blog/${currentPostId}`,
-                  label: post.data.title,
-                  icon: 'lucide:book-open-text',
-                },
-              ]),
-        ]}
-      />
-    </div>
+    <header class="col-start-2 row-start-1 px-5 pt-10 sm:pt-14">
+      {
+        isCurrentSubpost && parentPost && (
+          <p class="text-muted-foreground mb-3 text-[1.0625rem]">
+            Part of{' '}
+            <a href={`/blog/${parentPost.id}/`} class="ink-link">
+              {parentPost.data.title}
+            </a>
+          </p>
+        )
+      }
+      <h1
+        id="post-title"
+        class="scroll-mt-24 text-[2.125rem] leading-[1.12] font-semibold sm:text-[2.75rem]"
+      >
+        {post.data.title}
+      </h1>
+      {
+        post.data.description && (
+          <p class="mt-4 max-w-[40rem] text-[1.1875rem] leading-[1.5] text-[color-mix(in_oklab,var(--foreground)_75%,var(--background))] italic sm:text-[1.3125rem]">
+            {post.data.description}
+          </p>
+        )
+      }
+      <FactList facts={facts} class="mt-6 text-[1.0625rem]" />
+      {
+        post.data.tags && post.data.tags.length > 0 && (
+          <TagList tags={post.data.tags} linked class="mt-4" />
+        )
+      }
+      <div class="border-rule mt-7 border-b-[1.5px]" aria-hidden="true"></div>
+    </header>
 
     {
       post.data.image && (
-        <Image
-          src={post.data.image}
-          alt={post.data.title}
-          width={1200}
-          height={630}
-          class="col-span-full mx-auto w-full max-w-5xl object-cover"
-        />
+        <figure class="col-span-full row-start-2 mx-auto mt-8 w-full max-w-5xl px-5">
+          <Image
+            src={post.data.image}
+            alt=""
+            width={1200}
+            height={630}
+            class="w-full object-cover"
+          />
+        </figure>
       )
     }
-
-    <section class="col-start-2 flex flex-col gap-y-6 text-center">
-      <div class="flex flex-col">
-        <h1
-          class="mb-2 scroll-mt-31 text-3xl leading-tight font-medium sm:text-4xl"
-          id="post-title"
-        >
-          {post.data.title}
-        </h1>
-
-        <div
-          class="text-muted-foreground divide-border mb-4 flex flex-col items-center justify-center divide-y text-xs sm:flex-row sm:flex-wrap sm:divide-x sm:divide-y-0 sm:text-sm"
-        >
-          {
-            authors.length > 0 && (
-              <div class="flex w-full items-center justify-center gap-x-2 py-2 sm:w-fit sm:px-2 sm:py-0 first:sm:pl-0 last:sm:pr-0">
-                {authors.map((author) => (
-                  <div class="flex items-center gap-x-1.5">
-                    By <span class="font-bold">{author.name}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          }
-
-          <div
-            class="flex w-full items-center justify-center gap-2 py-2 sm:w-fit sm:px-2 sm:py-0 first:sm:pl-0 last:sm:pr-0"
-          >
-            <span>{formatDate(post.data.date)}</span>
-          </div>
-
-          <div
-            class="flex w-full items-center justify-center gap-2 py-2 sm:w-fit sm:px-2 sm:py-0 first:sm:pl-0 last:sm:pr-0"
-          >
-            <span>
-              {postReadingTime}
-              {
-                combinedReadingTime &&
-                  combinedReadingTime !== postReadingTime && (
-                    <span class="text-muted-foreground">
-                      {' '}
-                      ({combinedReadingTime} total)
-                    </span>
-                  )
-              }
-            </span>
-          </div>
-
-          {
-            subpostCount > 0 && (
-              <div class="flex w-full items-center justify-center gap-1 py-2 sm:w-fit sm:px-2 sm:py-0 first:sm:pl-0 last:sm:pr-0">
-                <Icon name="lucide:file-text" class="size-3" />
-                {subpostCount} subpost{subpostCount === 1 ? '' : 's'}
-              </div>
-            )
-          }
-        </div>
-        <div class="flex flex-wrap justify-center gap-2">
-          {
-            post.data.tags &&
-              post.data.tags.length > 0 &&
-              post.data.tags.map((tag) => (
-                <a
-                  href={`/tags/${tag}`}
-                  class={badgeVariants({ variant: 'muted' })}
-                >
-                  <Icon name="lucide:hash" class="size-3" />
-                  {tag}
-                </a>
-              ))
-          }
-        </div>
-      </div>
-
-      <PostNavigation
-        newerPost={navigation.newer}
-        olderPost={navigation.older}
-        parentPost={isCurrentSubpost ? navigation.parent : undefined}
-      />
-    </section>
 
     {
       tocSections.length > 0 && (
@@ -212,24 +165,45 @@ const groupedSubposts = isGrouped
       )
     }
 
-    <article class="prose col-start-2 max-w-none">
+    <div class="col-start-2 row-start-3 min-w-0">
+    <article class="prose max-w-none px-5 pt-9">
       <Content />
     </article>
 
     {
       isGrouped && groupedSubposts.length > 0 && (
-        <section class="col-start-2 flex flex-col gap-y-4">
-          <h2 class="text-xl font-medium">Posts in this series</h2>
-          <ul class="flex flex-col gap-4">
+        <section class="mt-14 px-5" aria-labelledby="series-heading">
+          <h2
+            id="series-heading"
+            class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+          >
+            Parts of this series
+          </h2>
+          <ul>
             {groupedSubposts.map((subpost) => (
-              <li>
-                <BlogCard entry={subpost} />
-              </li>
+              <EntryRow
+                dateStyle="day"
+                entry={{
+                  kind: 'post',
+                  title: subpost.data.title,
+                  href: `/blog/${subpost.id}/`,
+                  date: subpost.data.date,
+                  description: subpost.data.description,
+                  aside: groupedReadingTimes.get(subpost.id),
+                }}
+              />
             ))}
           </ul>
         </section>
       )
     }
+
+    <PostNavigation
+      newerPost={navigation.newer}
+      olderPost={navigation.older}
+      parentPost={isCurrentSubpost ? navigation.parent : undefined}
+    />
+    </div>
 
     {
       (hasChildPosts || isCurrentSubpost) && !isGrouped && (
@@ -241,31 +215,17 @@ const groupedSubposts = isGrouped
         />
       )
     }
+  </div>
 
-    {
-      parseInt(postReadingTime) >= 2 && (
-        <PostNavigation
-          newerPost={navigation.newer}
-          olderPost={navigation.older}
-          parentPost={isCurrentSubpost ? navigation.parent : undefined}
-        />
-      )
-    }
-  </section>
-
-  <Button
-    variant="outline"
-    size="icon"
-    className="group fixed right-8 bottom-8 z-50 hidden"
+  <button
+    type="button"
+    class="border-border bg-background text-muted-foreground hover:text-foreground fixed right-6 bottom-6 z-50 hidden size-10 cursor-pointer items-center justify-center border-[0.75px] transition-colors duration-150 sm:right-8 sm:bottom-8 max-sm:hidden! [&:not(.hidden)]:inline-flex"
     id="scroll-to-top"
-    title="Scroll to top"
-    aria-label="Scroll to top"
+    title="Back to top"
+    aria-label="Back to top"
   >
-    <Icon
-      name="lucide:arrow-up"
-      class="mx-auto size-4 transition-all group-hover:-translate-y-0.5"
-    />
-  </Button>
+    <Icon name="lucide:arrow-up" class="size-4" aria-hidden="true" />
+  </button>
 
   <script>
     document.addEventListener('astro:page-load', () => {
@@ -274,18 +234,22 @@ const groupedSubposts = isGrouped
 
       if (scrollToTopButton && footer) {
         scrollToTopButton.addEventListener('click', () => {
-          window.scrollTo({ top: 0, behavior: 'smooth' })
+          const reduce = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+          ).matches
+          window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
         })
 
-        window.addEventListener('scroll', () => {
+        const toggle = () => {
           const footerRect = footer.getBoundingClientRect()
           const isFooterVisible = footerRect.top <= window.innerHeight
-
           scrollToTopButton.classList.toggle(
             'hidden',
-            window.scrollY <= 300 || isFooterVisible,
+            window.scrollY <= 600 || isFooterVisible,
           )
-        })
+        }
+        window.addEventListener('scroll', toggle, { passive: true })
+        toggle()
       }
     })
   </script>

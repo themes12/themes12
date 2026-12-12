@@ -28,10 +28,12 @@ export async function getAllPostsAndSubposts(): Promise<
 
 export async function getAllProjects(): Promise<CollectionEntry<'projects'>[]> {
   const projects = await getCollection('projects')
+  // Undated projects are treated as ongoing, so they sort above dated ones.
   return projects.sort((a, b) => {
-    const dateA = a.data.startDate?.getTime() || 0
-    const dateB = b.data.startDate?.getTime() || 0
-    return dateB - dateA
+    const dateA = a.data.startDate?.getTime() ?? Infinity
+    const dateB = b.data.startDate?.getTime() ?? Infinity
+    if (dateA === dateB) return 0
+    return dateB > dateA ? 1 : -1
   })
 }
 
@@ -311,4 +313,84 @@ export async function getTOCSections(postId: string): Promise<TOCSection[]> {
 export async function isGroupedPost(postId: string): Promise<boolean> {
   const post = await getPostById(postId)
   return post?.data.grouped || false
+}
+export type IndexEntry = {
+  kind: 'post' | 'paper' | 'eval' | 'project'
+  title: string
+  href: string
+  date: Date
+  description: string
+  /** Second line under the date: reading time for posts, the kind for others. */
+  aside?: string
+  /** Post tags, shown as square labels. */
+  tags?: string[]
+  /** Paper venue, set in italics after the author list. */
+  venue?: string
+  external?: boolean
+}
+
+/**
+ * One index for everything the site publishes: posts, papers and the
+ * Lanna Eval snapshot, newest first.
+ */
+export async function getWritingIndex(limit?: number): Promise<IndexEntry[]> {
+  const { leaderboard, evalSnapshot } = await import(
+    '@/data/lanna-eval'
+  )
+  const posts = await getAllPosts()
+  const publications = await getAllPublications()
+  const projects = await getAllProjects()
+
+  const postEntries: IndexEntry[] = await Promise.all(
+    posts.map(async (post) => ({
+      kind: 'post' as const,
+      title: post.data.title,
+      href: `/blog/${post.id}/`,
+      date: post.data.date,
+      description: post.data.description,
+      aside: await getCombinedReadingTime(post.id),
+      tags: post.data.tags ?? [],
+    })),
+  )
+
+  const paperEntries: IndexEntry[] = publications.map((pub) => ({
+    kind: 'paper',
+    title: pub.data.title,
+    href: pub.data.href,
+    date: pub.data.date,
+    description: pub.data.authors,
+    aside: 'Paper',
+    venue: pub.data.venue,
+    external: true,
+  }))
+
+  const evalEntry: IndexEntry = {
+    kind: 'eval',
+    title: 'Lanna LLM Eval Leaderboard',
+    href: '/leaderboard/',
+    date: evalSnapshot.scoredOn,
+    description: `${leaderboard.length} models answer ${evalSnapshot.questions} Lanna-translated questions from ${evalSnapshot.dataset}, ranked by accuracy.`,
+    aside: 'Leaderboard',
+  }
+
+  const projectEntries: IndexEntry[] = projects
+    .filter((project) => project.data.featured && project.data.startDate)
+    .map((project) => ({
+      kind: 'project',
+      title: project.data.name,
+      href: project.data.link,
+      date: project.data.startDate!,
+      description: project.data.summary ?? project.data.description,
+      aside: 'Project',
+    }))
+
+  const entries = [
+    ...postEntries,
+    ...paperEntries,
+    evalEntry,
+    ...projectEntries,
+  ].sort(
+    (a, b) => b.date.valueOf() - a.date.valueOf(),
+  )
+  return typeof limit === 'number' ? entries.slice(0, limit) : entries
 }

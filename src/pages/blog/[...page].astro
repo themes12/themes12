@@ -1,58 +1,133 @@
 ---
-import BlogCard from '@/components/BlogCard.astro'
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
+import EntryRow from '@/components/EntryRow.astro'
 import PageHead from '@/components/PageHead.astro'
-import PaginationComponent from '@/components/ui/pagination'
 import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
-import { getAllPosts, groupPostsByYear } from '@/lib/data-utils'
+import { getWritingIndex, type IndexEntry } from '@/lib/data-utils'
+import {
+  jsonLdGraph,
+  PERSON_ID,
+  personSchema,
+  WEBSITE_ID,
+  websiteSchema,
+} from '@/lib/seo'
 import type { PaginateFunction } from 'astro'
 
+// The same index as the home page: posts, papers and the eval leaderboard, newest first.
 export async function getStaticPaths({
   paginate,
 }: {
   paginate: PaginateFunction
 }) {
-  const allPosts = await getAllPosts()
-  return paginate(allPosts, { pageSize: SITE.postsPerPage })
+  const entries = await getWritingIndex()
+  return paginate(entries, { pageSize: SITE.postsPerPage })
 }
 
 const { page } = Astro.props
+const entries = page.data as IndexEntry[]
 
-const postsByYear = groupPostsByYear(page.data)
-const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
+const byYear = new Map<number, IndexEntry[]>()
+for (const entry of entries) {
+  const year = entry.date.getUTCFullYear()
+  byYear.set(year, [...(byYear.get(year) ?? []), entry])
+}
+const years = [...byYear.keys()].sort((a, b) => b - a)
+
+const all = await getWritingIndex()
+const count = (kind: IndexEntry['kind']) =>
+  all.filter((entry) => entry.kind === kind).length
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const parts = [
+  plural(count('post'), 'post'),
+  plural(count('paper'), 'paper'),
+  ...(count('eval') > 0 ? ['the Lanna Eval leaderboard'] : []),
+  ...all.filter((entry) => entry.kind === 'project').map((entry) => entry.title),
+]
+const summary =
+  parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+    : parts[0]
+
+const writingTitle =
+  page.currentPage > 1 ? `Writing, page ${page.currentPage}` : 'Writing'
+const writingDescription =
+  'Research notes, academic papers, the Lanna LLM Eval leaderboard, and featured projects by Thiti Phutaarmart on NLP, LLMs, and low-resource languages.'
+const writingJsonLd = jsonLdGraph([
+  personSchema,
+  websiteSchema,
+  {
+    '@type': 'CollectionPage',
+    '@id': `${SITE.href}${Astro.url.pathname}#collection`,
+    url: new URL(Astro.url.pathname, SITE.href).href,
+    name: writingTitle,
+    description: writingDescription,
+    author: { '@id': PERSON_ID },
+    isPartOf: { '@id': WEBSITE_ID },
+  },
+])
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="Blog" />
-  <Breadcrumbs
-    items={[
-      { label: 'Blog', href: '/blog', icon: 'lucide:library-big' },
-      { label: `Page ${page.currentPage}`, icon: 'lucide:book-copy' },
-    ]}
+<Layout class="site-column">
+  <PageHead
+    slot="head"
+    title={writingTitle}
+    description={writingDescription}
+    ogImage="/og/blog.png"
+    jsonLd={writingJsonLd}
   />
 
-  <div class="flex min-h-[calc(100vh-18rem)] flex-col gap-y-8">
-    {
-      years.map((year) => (
-        <section class="flex flex-col gap-y-4">
-          <div class="font-medium">{year}</div>
-          <ul class="flex flex-col gap-4">
-            {postsByYear[year].map((post) => (
-              <li>
-                <BlogCard entry={post} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
-  </div>
+  <header class="pt-10 pb-2 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      Writing
+    </h1>
+    <p class="text-muted-foreground mt-2 max-w-[60ch] text-[1.0625rem]">
+      {summary}, newest first.
+      <a href="/tags/" class="ink-link whitespace-nowrap">Browse posts by tag</a>
+    </p>
+  </header>
 
-  <PaginationComponent
-    currentPage={page.currentPage}
-    totalPages={page.lastPage}
-    baseUrl="/blog/"
-    client:load
-  />
+  {
+    years.map((year) => (
+      <section aria-labelledby={`year-${year}`} class="mt-8">
+        <h2
+          id={`year-${year}`}
+          class="border-rule border-b-[1.5px] pb-1.5 text-[1.0625rem] font-semibold tabular-nums"
+        >
+          {year}
+        </h2>
+        <ul>
+          {byYear.get(year)?.map((entry) => (
+            <EntryRow dateStyle="day" entry={entry} />
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  {
+    page.lastPage > 1 && (
+      <nav
+        aria-label="Pagination"
+        class="mt-10 flex items-baseline justify-between gap-4 text-[1.0625rem]"
+      >
+        {page.url.prev ? (
+          <a href={page.url.prev} class="ink-link">
+            Newer entries
+          </a>
+        ) : (
+          <span />
+        )}
+        <span class="text-muted-foreground tabular-nums">
+          Page {page.currentPage} of {page.lastPage}
+        </span>
+        {page.url.next ? (
+          <a href={page.url.next} class="ink-link">
+            Older entries
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )
+  }
 </Layout>

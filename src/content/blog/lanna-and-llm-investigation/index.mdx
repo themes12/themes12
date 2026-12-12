@@ -1,6 +1,6 @@
 ---
 title: 'Lanna Script and NLP/LLM'
-description: 'An investigation of Lanna Script and NLP/LLM'
+description: 'Evaluating 19 open-source and proprietary LLMs (Gemini, Claude, GPT, Qwen, DeepSeek) on Lanna (Tai Tham) script translation and generation for Kam Mueang.'
 date: 2026-02-20
 tags: ['lanna', 'nlp', 'llm', 'research', 'low-resource']
 authors: ['thiti']
@@ -8,25 +8,25 @@ authors: ['thiti']
 import Callout from '@/components/Callout.astro'
 import SideBySide from '@/components/SideBySide.astro'
 
-### Introduction to Kam Mueang (Northern Thai Language)
+## Introduction to Kam Mueang (Northern Thai Language)
 
 Northern Thai, also known as Kam Mueang, is a Southwestern Tai language spoken by approximately six million people, primarily in Northern Thailand. Traditionally written in the Tai Tham script, it is nowadays most commonly transcribed using the standard Thai script. However, this modern transcription often fails to accurately capture the language's unique six-tone system. While closely related to Standard Thai, Kam Mueang retains a distinct vocabulary and phonology deeply rooted in the history of the Lan Na Kingdom. Today, the language faces increasing pressure from "Thaification," leading many native speakers to code-switch between Kam Mueang and Standard Thai, especially in digital and urban spaces. [^1]
 
-### Introduction to Lanna Script
+## Introduction to Lanna Script
 
 The Lanna script, also known as the Tai Tham script, is an abugida used to write several Tai languages, including Kam Mueang, Tai Lue, and Khuen. It is believed to have originated from the Old Mon script and was introduced to the Lan Na Kingdom in the 13th century. The script consists of 44 consonants, 15 vowels, and several tone markers. [^2]
 
-### Why Lanna Script and NLP/LLM?
+## Why Lanna Script and NLP/LLM?
 
 As a native speaker of Kam Mueang, I have always been fascinated by my language and its rich history. Recently, I have become particularly interested in the potential of Natural Language Processing (NLP) and Large Language Models (LLMs) to help preserve and promote this low-resource language. This blog serves as a space where I can share my ongoing research and thoughts on these topics.
 
 Being able to type the Lanna script natively across digital devices is a monumental step forward for our culture. I want to express my deep gratitude to the Unicode Consortium for making this possible, and for their years of hard work dating back to the early 2000s.
 
-### LLM Capabilities on Lanna Script
+## LLM Capabilities on Lanna Script
 
 I recently read in the Tai Tham Unicode Facebook group that Gemini 3 can now generate and understand the Lanna script. Intrigued by this capability, I decided to investigate it further. I began testing multiple LLMs currently available online, spanning both open-source and closed-source models. Here is the complete list of LLMs I evaluated:
 
-#### Open Source LLMs (Available on HuggingFace)
+### Open Source LLMs (Available on HuggingFace)
 - [Qwen3.5 397B-A17B](https://huggingface.co/Qwen/Qwen3.5-397B-A17B)
 - [DeepSeek-V3.2-Speciale](https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Speciale)
 - [Mistral Large 3-2512](https://huggingface.co/mistralai/Mistral-Large-3-675B-Instruct-2512)
@@ -40,7 +40,7 @@ I recently read in the Tai Tham Unicode Facebook group that Gemini 3 can now gen
 - [GLM-4.7](https://huggingface.co/zai-org/GLM-4.7)
 - [Deepseek V3.2](https://huggingface.co/deepseek-ai/DeepSeek-V3.2)
 
-#### Closed Source LLMs (Openrouter API)
+### Closed Source LLMs (Openrouter API)
 - [Qwen3.5 Plus 2026-02-15](https://openrouter.ai/qwen/qwen3.5-plus-02-15)
 - [GPT-5.2](https://openrouter.ai/openai/gpt-5.2)
 - [Mistral Medium 3.1](https://openrouter.ai/mistralai/mistral-medium-3.1)
@@ -49,11 +49,11 @@ I recently read in the Tai Tham Unicode Facebook group that Gemini 3 can now gen
 - [Gemini 3 Flash](https://openrouter.ai/google/gemini-3-flash-preview)
 - [Gemini 3 Pro](https://openrouter.ai/google/gemini-3-pro-preview)
 
-### Results
+## Results
 
 In this section, I will share the results of evaluating these LLMs on Lanna translation tasks. Please note that not all LLMs were evaluated using the exact same prompt and input text; however, the results still provide a robust general idea of each model's performance. I have divided the evaluation into two distinct parts: Natural Language Understanding and Natural Language Generation.
 
-#### **1. Natural Language Understanding**
+### **1. Natural Language Understanding**
 
 Here is the prompt I used for the test:
 
@@ -161,7 +161,7 @@ characteristics of the Renaissance era?***
   </Fragment>
 </SideBySide>
 
-##### **LLM Performance Evaluation: Tai Tham (Lanna) Translation**
+#### **LLM Performance Evaluation: Tai Tham (Lanna) Translation**
 
 | Models | Output Generated? / Refused? | Time | Quality of Translation | Note |
 | :--- | :--- | :--- | :--- | :--- |
@@ -187,9 +187,9 @@ characteristics of the Renaissance era?***
 
 ---
 
-##### **Lanna LLM Scoring Framework**
+#### **Lanna LLM Scoring Framework**
 
-###### **1. Translation Quality Score**
+##### **1. Translation Quality Score**
 | Rating | Description |
 | :--- | :--- |
 | **Good** | Accurate and readable; high preservation of original meaning and script logic. |
@@ -198,7 +198,7 @@ characteristics of the Renaissance era?***
 | **Unusable** | Complete failure in meaning or script rendering; gibberish. |
 | **Refused** | Model refuses to answer or produces a hallucination unrelated to the prompt. |
 
-###### **2. Generation Time Score**
+##### **2. Generation Time Score**
 | Rating | Threshold | User Experience |
 | :--- | :--- | :--- |
 | **Fast** | **< 60 seconds** | Ideal for interactive tasks and quick lookups. |
@@ -207,7 +207,7 @@ characteristics of the Renaissance era?***
 | **Very Long** | **5+ minutes** | Extremely sluggish; often indicates high computational overhead. |
 | **Failed** | **N/A** | Model timed out, crashed, or entered an infinite loop. |
 
-#### **2. Natural Language Generation**
+### **2. Natural Language Generation**
 For the Natural Language Generation test, I primarily worked with Gemini 3 Flash (currently, I see no distinguishable difference in writing quality between Gemini 3 Flash and Gemini 3 Pro).
 The Gemini 3 Series models are undeniably fast, cheap, and highly proficient at Lanna string manipulation. While Claude Opus 4.5/4.6 are also remarkably good at Lanna, they remain prohibitively expensive.
 To put it in perspective, Gemini 3 Flash is the most economical choice at around \$0.01 per question, while Gemini 3 Pro costs roughly \$0.15 per question.
@@ -228,7 +228,7 @@ I chose the famous quote from John F. Kennedy:
 
 As seen above, even with relatively simple vocabulary, Gemini still occasionally introduces typos and spelling inconsistencies. How should we tackle this limitation moving forward? That remains an open question.
 
-### Why are paid models better at Lanna?
+## Why are paid models better at Lanna?
 In this section, I want to discuss a few interesting observations from our evaluation:
 
 1. It is abundantly clear that open-source models currently lag far behind proprietary, paid models when it comes to the Lanna script.
@@ -247,13 +247,13 @@ Here are two key findings from the paper:
 2. No open-source models (including Llama and Typhoon—a Thai-centric model developed by SCB 10X) performed adequately in these evaluations.
 
 <figure class="text-center [&_p]:m-1.5 [&_img]:m-1.5">
-  ![](human-evaluation.png)
+  ![Table comparing human fluency preference across Thai dialects including Northern Thai on conversation and food topics, showing Gemini outperforming other LLMs](human-evaluation.png)
   <figcaption>Table 2: Human fluency preference on conversation and food topics. [^5]</figcaption>
 </figure>
 
 These findings perfectly align with my own experiments. The data overwhelmingly suggests that Gemini currently reigns supreme in Lanna language tasks.
 
-### Final Thoughts
+## Final Thoughts
 1. Current open-source models still lack the fundamental capability to process and understand the Lanna script.
 2. We urgently need more comprehensive, standardized benchmarks to accurately assess real-world model capabilities in this language.
 3. It may already be viable to build specialized applications utilizing Lanna text on top of the Gemini API.
@@ -262,7 +262,7 @@ These findings perfectly align with my own experiments. The data overwhelmingly 
 6. LLMs suffer from a severe lack of Northern Thai vocabulary knowledge. Models frequently hallucinate by substituting Central Thai words written in Lanna script, rather than using authentic Northern Thai vocabulary (a phenomenon colloquially known as *ไทยปะแล๊ดเมือง*).
 7. Systematically digitizing the Lanna–Thai dictionary and pursuing targeted fine-tuning could drastically alleviate this issue. For instance, the renowned *"พจนานุกรมล้านนา-ไทย ฉบับ แม่ฟ้าหลวง"* (Mae Fah Luang Lanna-Thai Dictionary) contains roughly 22,000 entries. In contrast, the current Lanna database on Wiktionary holds only about 1,500 words. Injecting even a few thousand well-curated entries into training pipelines could teach LLMs proper orthography—especially for complex loanwords from Pali, Sanskrit, and English, whose Lanna spellings deviate wildly from native Northern Thai conventions.
 
-### Future Work
+## Future Work
 Moving forward, I plan to focus my efforts on two primary initiatives:
 1. Developing formal, comprehensive evaluations and benchmarks for LLMs operating on the Lanna script.
 2. Contributing to the active digitization of the Lanna–Thai dictionary to expand the open-source corpus.

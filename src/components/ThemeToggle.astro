@@ -1,19 +1,21 @@
 ---
-import { Button } from '@/components/ui/button'
 import { Icon } from 'astro-icon/components'
 ---
 
-<Button
+<button
   id="theme-toggle"
-  variant="ghost"
-  size="icon"
-  title="Toggle theme"
-  className="-my-2 -me-2 size-8"
+  type="button"
+  class="text-muted-foreground hover:text-foreground relative -my-1 inline-flex size-8 translate-y-[3px] cursor-pointer items-center justify-center transition-colors duration-150"
+  aria-label="Switch between light and dark theme"
+  title="Switch theme"
 >
-  <Icon name="lucide:sun" class="size-4 dark:hidden" />
-  <Icon name="lucide:moon" class="absolute hidden size-4 dark:block" />
-  <span class="sr-only">Toggle theme</span>
-</Button>
+  <Icon name="lucide:moon" class="size-[18px] dark:hidden" aria-hidden="true" />
+  <Icon
+    name="lucide:sun"
+    class="hidden size-[18px] dark:block"
+    aria-hidden="true"
+  />
+</button>
 
 <script is:inline data-astro-rerun>
   ;(() => {

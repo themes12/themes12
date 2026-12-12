@@ -1,94 +1,67 @@
 ---
-import Link from '@/components/Link.astro'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { Icon } from 'astro-icon/components'
+import type { CollectionEntry } from 'astro:content'
+
+interface Props {
+  newerPost?: CollectionEntry<'blog'> | null
+  olderPost?: CollectionEntry<'blog'> | null
+  parentPost?: CollectionEntry<'blog'> | null
+}
 
 const { newerPost, olderPost, parentPost } = Astro.props
 const isSubpost = !!parentPost
 ---
 
 <nav
-  class={cn(
-    'col-start-2 grid grid-cols-1 gap-4',
-    isSubpost ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
-  )}
+  aria-label={isSubpost ? 'Subposts' : 'More writing'}
+  class="border-rule col-start-2 mt-14 grid grid-cols-1 mx-5 border-y-[1.5px] sm:grid-cols-2"
 >
-  <Link
-    href={olderPost ? `/blog/${olderPost.id}#post-title` : '#'}
-    class={cn(
-      buttonVariants({ variant: 'outline' }),
-      'rounded-lg group flex items-center justify-start size-full',
-      !olderPost && 'pointer-events-none opacity-50 cursor-not-allowed',
-    )}
-    aria-disabled={!olderPost}
+  <div class="border-border py-4 sm:border-r-[0.75px] sm:pr-6">
+    <p class="section-heading">{isSubpost ? 'Previous part' : 'Older'}</p>
+    {
+      olderPost ? (
+        <a
+          href={`/blog/${olderPost.id}/`}
+          class="quiet-link mt-1 block text-[1.125rem] leading-snug font-semibold"
+        >
+          {olderPost.data.title}
+        </a>
+      ) : (
+        <p class="text-muted-foreground mt-1 text-[1.0625rem]">
+          {isSubpost ? 'This is the first part.' : 'This is the oldest post.'}
+        </p>
+      )
+    }
+  </div>
+  <div
+    class="border-border border-t-[0.75px] py-4 sm:border-t-0 sm:pl-6 sm:text-right"
   >
-    <Icon
-      name="lucide:arrow-left"
-      class="mr-2 size-4 transition-transform group-hover:-translate-x-1"
-    />
-    <div class="flex flex-col items-start overflow-hidden text-wrap">
-      <span class="text-muted-foreground text-left text-xs">
-        {isSubpost ? 'Previous Subpost' : 'Previous Post'}
-      </span>
-      <span class="w-full text-left text-sm text-balance text-ellipsis">
-        {
-          olderPost?.data.title ||
-            (isSubpost ? 'No older subpost' : "You're at the oldest post!")
-        }
-      </span>
-    </div>
-  </Link>
-
+    <p class="section-heading">{isSubpost ? 'Next part' : 'Newer'}</p>
+    {
+      newerPost ? (
+        <a
+          href={`/blog/${newerPost.id}/`}
+          class="quiet-link mt-1 block text-[1.125rem] leading-snug font-semibold"
+        >
+          {newerPost.data.title}
+        </a>
+      ) : (
+        <p class="text-muted-foreground mt-1 text-[1.0625rem]">
+          {isSubpost ? 'This is the last part.' : 'This is the newest post.'}
+        </p>
+      )
+    }
+  </div>
   {
-    isSubpost && (
-      <Link
-        href={parentPost ? `/blog/${parentPost.id}#post-title` : '#'}
-        class={cn(
-          buttonVariants({ variant: 'outline' }),
-          'group flex size-full items-center justify-center rounded-lg',
-          !parentPost && 'pointer-events-none cursor-not-allowed opacity-50',
-        )}
-      >
-        <Icon
-          name="lucide:corner-left-up"
-          class="mr-2 size-4 transition-transform group-hover:-translate-y-1"
-        />
-        <div class="flex flex-col items-center overflow-hidden text-wrap">
-          <span class="text-muted-foreground text-center text-xs">
-            Parent Post
-          </span>
-          <span class="w-full text-center text-sm text-balance text-ellipsis">
-            {parentPost?.data.title || 'No parent post'}
-          </span>
-        </div>
-      </Link>
+    isSubpost && parentPost && (
+      <div class="border-border border-t-[0.75px] py-4 sm:col-span-2">
+        <p class="section-heading">Part of</p>
+        <a
+          href={`/blog/${parentPost.id}/`}
+          class="quiet-link mt-1 block text-[1.125rem] leading-snug font-semibold"
+        >
+          {parentPost.data.title}
+        </a>
+      </div>
     )
   }
-
-  <Link
-    href={newerPost ? `/blog/${newerPost.id}#post-title` : '#'}
-    class={cn(
-      buttonVariants({ variant: 'outline' }),
-      'rounded-lg group flex items-center justify-end size-full',
-      !newerPost && 'pointer-events-none opacity-50 cursor-not-allowed',
-    )}
-    aria-disabled={!newerPost}
-  >
-    <div class="flex flex-col items-end overflow-hidden text-wrap">
-      <span class="text-muted-foreground text-right text-xs">
-        {isSubpost ? 'Next Subpost' : 'Next Post'}
-      </span>
-      <span class="w-full text-right text-sm text-balance text-ellipsis">
-        {
-          newerPost?.data.title ||
-            (isSubpost ? 'No newer subpost' : "You're at the newest post!")
-        }
-      </span>
-    </div>
-    <Icon
-      name="lucide:arrow-right"
-      class="ml-2 size-4 transition-transform group-hover:translate-x-1"
-    />
-  </Link>
 </nav>

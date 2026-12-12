@@ -1,75 +1,302 @@
 ---
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import PageHead from '@/components/PageHead.astro'
-import ProjectCard from '@/components/ProjectCard.astro'
-import PublicationCard from '@/components/PublicationCard.astro'
+import TagList from '@/components/TagList.astro'
+import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
 import { getAllProjects, getAllPublications } from '@/lib/data-utils'
+import {
+  jsonLdGraph,
+  PERSON_ID,
+  personSchema,
+  WEBSITE_ID,
+  websiteSchema,
+} from '@/lib/seo'
+import { markSelf } from '@/lib/utils'
+import { Image } from 'astro:assets'
 
 const projects = await getAllProjects()
 const publications = await getAllPublications()
+
+const SCHOLAR = 'https://scholar.google.com/citations?user=tU-dPV8AAAAJ'
+const monthYear = (date: Date) =>
+  new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+
+const skills = [
+  ['Languages', 'Python, JavaScript, TypeScript, PHP, SQL'],
+  ['Frameworks', 'React, Next.js, Laravel, Flutter, Hono, Express.js'],
+  [
+    'Technologies',
+    'PostgreSQL, MariaDB, Firebase, Supabase, Docker, LangChain',
+  ],
+]
+
+const selectedWork = [
+  {
+    name: 'LKS Wallet',
+    text: 'Digital payment system serving 3,000+ daily users and processing 220,000+ USD a month.',
+  },
+  {
+    name: 'RAG chatbot',
+    text: 'Chatbot for industrial documentation, built with Python and LangChain at Fufong Labs.',
+  },
+]
+const aboutDescription =
+  'Background, education at JAIST and Chiang Mai University, NLP publications (ISWC, IJCKG), projects including Pappim, and skills of Thiti Phutaarmart.'
+const aboutJsonLd = jsonLdGraph([
+  personSchema,
+  websiteSchema,
+  {
+    '@type': 'ProfilePage',
+    '@id': `${SITE.href}/about/#profile`,
+    url: `${SITE.href}/about/`,
+    name: 'About Thiti Phutaarmart',
+    description: aboutDescription,
+    mainEntity: { '@id': PERSON_ID },
+    isPartOf: { '@id': WEBSITE_ID },
+  },
+])
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="About" />
-  <Breadcrumbs items={[{ label: 'About', icon: 'lucide:info' }]} />
+<Layout class="site-column">
+  <PageHead
+    slot="head"
+    title="About Thiti Phutaarmart"
+    description={aboutDescription}
+    ogImage="/og/about.png"
+    jsonLd={aboutJsonLd}
+  />
 
-  <section>
-    <div class="min-w-full">
-      <div class="prose mb-8">
-        <p class="mt-0">
-          Hi, I'm <strong>Thiti Phutaarmart</strong> — a full-stack developer and
-          NLP researcher from Thailand, currently based in Ishikawa, Japan. My research
-          focuses on applying
-          <strong>Large Language Models</strong> to <strong
-            >low-resource language</strong
-          > tasks and
-          <strong>NLP</strong> challenges.
-        </p>
-        <p>
-          As a freelance developer, I've built production systems ranging from
-          digital wallets processing 220,000+ USD/month to RAG-powered chatbots
-          for industrial documentation. I enjoy bridging the gap between
-          research and real-world applications.
-        </p>
+  <header class="pt-10 pb-2 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      About
+    </h1>
+  </header>
 
-        <h3>Education</h3>
-        <ul>
-          <li>
-            <strong>M.S. Information Science</strong> — Japan Advanced Institute
-            of Science and Technology (Expected 2027)
-          </li>
-          <li>
-            <strong>B.S. Computer Science</strong> — Chiang Mai University (2021–2025,
-            GPA 3.69/4.00, First Class Honors)
-          </li>
-        </ul>
+  <div class="prose mt-5">
+    <p>
+      Hi, I'm <strong>Thiti Phutaarmart</strong>, a full-stack developer and
+      NLP researcher from Thailand, currently based in Ishikawa, Japan. My
+      research applies <strong>large language models</strong> to <strong
+        >low-resource language</strong
+      > tasks and other <strong>NLP</strong> problems.
+    </p>
+    <p>
+      As a freelance developer, I've built production systems ranging from
+      digital wallets processing 220,000+ USD a month to RAG-powered chatbots
+      for industrial documentation. I enjoy bridging the gap between research
+      and real-world applications.
+    </p>
+  </div>
 
-        <h3>Technical Skills</h3>
-        <ul>
-          <li>
-            <strong>Languages:</strong> Python, JavaScript, TypeScript, PHP, SQL
-          </li>
-          <li>
-            <strong>Frameworks:</strong> React, Next.js, Laravel, Flutter, Hono,
-            Express.js
-          </li>
-          <li>
-            <strong>Technologies:</strong> PostgreSQL, MariaDB, Firebase, Supabase,
-            Docker, LangChain
-          </li>
-        </ul>
+  <section aria-labelledby="education" class="mt-12">
+    <h2
+      id="education"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Education
+    </h2>
+    <dl class="text-[1.0625rem] leading-[1.55] sm:text-[1.125rem]">
+      <div
+        class="border-border grid gap-x-6 gap-y-0.5 border-b-[0.75px] py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
+      >
+        <dt class="text-muted-foreground tabular-nums">2027</dt>
+        <dd>
+          <span class="font-semibold">M.S. Information Science</span>, Japan
+          Advanced Institute of Science and Technology (expected)
+        </dd>
       </div>
-
-      <h2 class="mb-4 text-2xl font-medium">Publications</h2>
-      <div class="mb-8 flex flex-col gap-4">
-        {publications.map((pub) => <PublicationCard publication={pub} />)}
+      <div
+        class="border-border grid gap-x-6 gap-y-0.5 border-b-[0.75px] py-4 sm:grid-cols-[7rem_minmax(0,1fr)]"
+      >
+        <dt class="text-muted-foreground tabular-nums">2021–2025</dt>
+        <dd>
+          <span class="font-semibold">B.S. Computer Science</span>, Chiang Mai
+          University. GPA 3.69/4.00, First Class Honors
+        </dd>
       </div>
+    </dl>
+  </section>
 
-      <h2 class="mb-4 text-2xl font-medium">Projects</h2>
-      <div class="flex flex-col gap-4">
-        {projects.map((project) => <ProjectCard project={project} />)}
-      </div>
-    </div>
+  <section aria-labelledby="publications" class="mt-12">
+    <h2
+      id="publications"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Publications
+    </h2>
+    <ol class="text-[1.0625rem] leading-[1.55] sm:text-[1.125rem]">
+      {
+        publications.map((pub, index) => {
+          const parts = markSelf(pub.data.authors)
+          return (
+            <li class="border-border grid gap-x-6 gap-y-1 border-b-[0.75px] py-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+              <span class="text-muted-foreground tabular-nums">
+                [{index + 1}] {monthYear(pub.data.date)}
+              </span>
+              <div class="min-w-0">
+                <p>
+                  {parts.map((part) =>
+                    part.self ? <strong class="font-semibold">{part.text}</strong> : part.text,
+                  )}. <a
+                    href={pub.data.href}
+                    class="ink-link font-semibold"
+                    target="_blank"
+                    rel="noopener noreferrer">{pub.data.title}</a
+                  >. <span class="italic">{pub.data.venue}</span>.
+                </p>
+                <details class="group mt-2">
+                  <summary class="text-muted-foreground hover:text-foreground cursor-pointer text-[0.9375rem] select-none">
+                    Abstract
+                  </summary>
+                  <p class="mt-2 max-w-[62ch] text-[1rem] leading-[1.6]">
+                    {pub.data.description}
+                  </p>
+                </details>
+              </div>
+            </li>
+          )
+        })
+      }
+    </ol>
+    <p class="text-muted-foreground mt-4 text-[1.0625rem]">
+      Citations and the full list are on <a
+        href={SCHOLAR}
+        class="ink-link"
+        target="_blank"
+        rel="noopener noreferrer">Google Scholar</a
+      >.
+    </p>
+  </section>
+
+  <section aria-labelledby="selected-work" class="mt-12">
+    <h2
+      id="selected-work"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Selected work
+    </h2>
+    <ul class="text-[1.0625rem] leading-[1.55] sm:text-[1.125rem]">
+      {
+        selectedWork.map((item) => (
+          <li class="border-border grid gap-x-6 gap-y-0.5 border-b-[0.75px] py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <span class="font-semibold">{item.name}</span>
+            <span>{item.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="projects" class="mt-12">
+    <h2
+      id="projects"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Projects
+    </h2>
+    <ul>
+      {
+        projects.map((project) => (
+          <li class="border-border grid gap-x-6 gap-y-3 border-b-[0.75px] py-6 sm:grid-cols-[minmax(0,1fr)_13rem]">
+            <div class="min-w-0">
+              <h3 class="text-[1.25rem] leading-snug font-semibold">
+                <a
+                  href={project.data.link}
+                  class="quiet-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {project.data.name}
+                </a>
+              </h3>
+              {project.data.startDate && (
+                <p class="meta mt-1">
+                  {monthYear(project.data.startDate)}
+                  {project.data.endDate
+                    ? ` – ${monthYear(project.data.endDate)}`
+                    : ' – present'}
+                </p>
+              )}
+              <p class="mt-2 text-[1.0625rem] leading-[1.55]">
+                {project.data.description}
+              </p>
+              <TagList
+                tags={project.data.tags}
+                label={`Built with`}
+                class="mt-3"
+              />
+            </div>
+            <a
+              href={project.data.link}
+              class="border-border block self-start border-[0.75px]"
+              target="_blank"
+              rel="noopener noreferrer"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <Image
+                src={project.data.image}
+                alt=""
+                width={416}
+                height={260}
+                class="aspect-[8/5] h-auto w-full object-cover object-top"
+              />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="skills" class="mt-12">
+    <h2
+      id="skills"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Technical skills
+    </h2>
+    <dl class="text-[1.0625rem] leading-[1.55] sm:text-[1.125rem]">
+      {
+        skills.map(([label, value]) => (
+          <div class="border-border grid gap-x-6 gap-y-0.5 border-b-[0.75px] py-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <dt class="text-muted-foreground">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section aria-labelledby="contact" class="mt-12">
+    <h2
+      id="contact"
+      class="border-rule border-b-[1.5px] pb-2 text-[1.375rem] font-semibold"
+    >
+      Contact
+    </h2>
+    <p class="mt-4 text-[1.0625rem] leading-[1.6] sm:text-[1.125rem]">
+      Email <a href="mailto:p.thiti@jaist.ac.jp" class="ink-link"
+        >p.thiti@jaist.ac.jp</a
+      >, or find me on <a
+        href="https://github.com/themes12"
+        class="ink-link"
+        target="_blank"
+        rel="noopener noreferrer">GitHub</a
+      >, <a
+        href="https://www.linkedin.com/in/thiti-phuttaamart-a1b8971a5"
+        class="ink-link"
+        target="_blank"
+        rel="noopener noreferrer">LinkedIn</a
+      > and <a
+        href={SCHOLAR}
+        class="ink-link"
+        target="_blank"
+        rel="noopener noreferrer">Google Scholar</a
+      >.
+    </p>
   </section>
 </Layout>

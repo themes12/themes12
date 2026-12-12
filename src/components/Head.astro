@@ -1,6 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions'
-// import Favicons from './Favicons.astro'
+import Favicons from './Favicons.astro'
 ---
 
 <head>
@@ -23,18 +23,18 @@ import { ClientRouter } from 'astro:transitions'
 
   <meta
     name="theme-color"
-    content="#121212"
+    content="#17181a"
     media="(prefers-color-scheme: dark)"
   />
   <meta
     name="theme-color"
-    content="#121212"
+    content="#ffffff"
     media="(prefers-color-scheme: light)"
   />
 
   <link rel="sitemap" href="/sitemap-index.xml" />
 
-  <!-- <Favicons /> -->
+  <Favicons />
   <ClientRouter />
 
   <slot />

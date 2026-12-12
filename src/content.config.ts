@@ -44,6 +44,10 @@ const projects = defineCollection({
       link: z.string().url(),
       startDate: z.coerce.date().optional(),
       endDate: z.coerce.date().optional(),
+      /** Also list this project in the writing index (needs startDate). */
+      featured: z.boolean().optional(),
+      /** One-sentence description for the index row; falls back to description. */
+      summary: z.string().optional(),
     }),
 })
 const publications = defineCollection({

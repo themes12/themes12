@@ -1,0 +1,36 @@
+---
+import { cn } from '@/lib/utils'
+
+export type Fact = {
+  label: string
+  value: string
+  /** ISO date; renders the value inside <time>. */
+  datetime?: string
+}
+
+interface Props {
+  facts: Fact[]
+  /** Set values in the mono face (counts, scores). */
+  mono?: boolean
+  class?: string
+}
+
+const { facts, mono = false, class: className } = Astro.props
+---
+
+<dl class={cn('fact-list', mono && 'fact-list-mono', className)}>
+  {
+    facts.map((fact) => (
+      <div>
+        <dt>{fact.label}</dt>
+        <dd>
+          {fact.datetime ? (
+            <time datetime={fact.datetime}>{fact.value}</time>
+          ) : (
+            fact.value
+          )}
+        </dd>
+      </div>
+    ))
+  }
+</dl>

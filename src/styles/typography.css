@@ -26,77 +26,154 @@
 }
 
 @layer components {
+  /* The reading column: a paper's body text, set calm. */
   .prose {
-    @apply text-foreground text-base leading-7;
+    color: var(--foreground);
+    font-size: 1.125rem;
+    line-height: 1.65;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+
+    @media (width >= 40rem) {
+      font-size: 1.1875rem;
+    }
+
+    /* Running text keeps a ~70-character measure; tables, figures and code use the full column. */
+    --measure: 38rem;
+
+    :where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6):not(
+        :where(.not-prose, .not-prose *)
+      ) {
+      max-width: var(--measure);
+    }
 
     :where(p):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 my-5;
+      margin-block: 1.1em;
     }
 
     :where(h1, h2, h3, h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground scroll-mt-32 font-medium xl:scroll-mt-20;
+      color: var(--foreground);
+      font-weight: 650;
+      line-height: 1.25;
+      scroll-margin-top: 5rem;
+      font-variant-numeric: lining-nums;
     }
 
     :first-child:not(:where(.not-prose, .not-prose *)) {
-      @apply mt-0;
+      margin-top: 0;
     }
 
-    /* Don't use an <h1> in your posts, one is already generated in blog/[...id].astro */
+    /* Posts generate their own <h1>; one in the body is treated as a part title. */
     :where(h1):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-6 text-4xl;
+      font-size: 1.9em;
+      margin: 2.2em 0 0.6em;
     }
 
     :where(h2):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-4 text-2xl;
+      font-size: 1.5em;
+      margin: 2em 0 0.5em;
     }
 
     :where(h3):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-8 mb-4 text-xl;
+      font-size: 1.3em;
+      margin: 2em 0 0.45em;
     }
 
     :where(h4):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-7 mb-3 text-lg;
+      font-size: 1.1em;
+      margin: 1.8em 0 0.4em;
     }
 
     :where(h5, h6):not(:where(.not-prose, .not-prose *)) {
-      @apply mt-5 mb-3;
+      font-size: 1em;
+      margin: 1.6em 0 0.35em;
+    }
+
+    :where(h6):not(:where(.not-prose, .not-prose *)) {
+      font-style: italic;
+      font-weight: 600;
     }
 
     :where(a):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground decoration-muted-foreground hover:decoration-foreground font-medium break-words underline underline-offset-[3px] transition-colors;
+      color: var(--link);
+      text-decoration-line: underline;
+      text-decoration-thickness: 0.06em;
+      text-decoration-color: color-mix(in oklab, var(--link) 35%, transparent);
+      text-underline-offset: 0.2em;
+      overflow-wrap: anywhere;
+      transition: text-decoration-color 160ms ease-out;
+    }
+
+    :where(a:hover):not(:where(.not-prose, .not-prose *)) {
+      text-decoration-color: currentColor;
     }
 
     :where(strong):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground font-medium;
+      font-weight: 650;
     }
 
     :where(ul):not(:where(.not-prose, .not-prose *)) {
-      @apply marker:text-foreground/30 my-5 ml-6 list-disc [&>li]:mt-2;
+      margin-block: 1.1em;
+      padding-left: 1.5em;
+      list-style: disc;
     }
 
     :where(ol):not(:where(.not-prose, .not-prose *)) {
-      @apply marker:text-foreground/30 my-5 ml-6 list-decimal [&>li]:mt-2;
-      @apply [&[type='A']]:list-[upper-alpha] [&[type='I']]:list-[upper-roman] [&[type='a']]:list-[lower-alpha] [&[type='i']]:list-[lower-roman];
+      margin-block: 1.1em;
+      padding-left: 1.5em;
+      list-style: decimal;
+    }
+
+    :where(ol[type='A']):not(:where(.not-prose, .not-prose *)) {
+      list-style: upper-alpha;
+    }
+
+    :where(ol[type='a']):not(:where(.not-prose, .not-prose *)) {
+      list-style: lower-alpha;
+    }
+
+    :where(ol[type='I']):not(:where(.not-prose, .not-prose *)) {
+      list-style: upper-roman;
+    }
+
+    :where(ol[type='i']):not(:where(.not-prose, .not-prose *)) {
+      list-style: lower-roman;
     }
 
     :where(li):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 pl-2 [&>p]:my-0;
+      margin-top: 0.3em;
+      padding-left: 0.25em;
+    }
+
+    :where(li):not(:where(.not-prose, .not-prose *))::marker {
+      color: var(--muted-foreground);
+    }
+
+    :where(li > p):not(:where(.not-prose, .not-prose *)) {
+      margin-block: 0;
     }
 
     :where(ul ul, ol ol, ul ol, ol ul):not(:where(.not-prose, .not-prose *)) {
-      @apply marker:text-foreground/30 my-2 ml-6;
+      margin-block: 0.3em;
     }
 
-    :where(code):not(:where(.not-prose, .not-prose *)) {
-      @apply bg-muted/50 text-foreground relative rounded-sm px-[0.3rem] py-[0.2rem] text-sm font-medium break-words;
+    :where(code):not(:where(pre code, .not-prose, .not-prose *)) {
+      font-size: 0.88em;
+      padding: 0.08em 0.3em;
+      background: var(--muted);
+      border-radius: 2px;
+      overflow-wrap: anywhere;
     }
 
     :where(.shiki):not(:where(pre *, .not-prose, .not-prose *)) {
-      @apply bg-muted/50! text-foreground relative rounded-sm px-[0.3rem] py-[0.2rem] text-sm font-medium break-words;
+      background: var(--muted) !important;
+      font-size: 0.88em;
+      padding: 0.08em 0.3em;
+      border-radius: 2px;
     }
 
     :where(.shiki code):not(:where(.not-prose, .not-prose *)) {
-      @apply bg-transparent p-0;
+      background: transparent;
+      padding: 0;
     }
 
     :where(.shiki span):not(:where(pre *, .not-prose, .not-prose *)) {
@@ -104,59 +181,215 @@
     }
 
     :where(blockquote):not(:where(.not-prose, .not-prose *)) {
-      @apply [&_*]:text-muted-foreground small my-6 border-l-2 pl-6;
+      margin: 1.4em 0;
+      padding-left: 1.4em;
+      border-left: var(--rule-light) solid var(--rule);
+      color: color-mix(in oklab, var(--foreground) 82%, var(--background));
+    }
+
+    :where(blockquote p):not(:where(.not-prose, .not-prose *)) {
+      margin-block: 0.5em;
     }
 
     :where(hr):not(:where(.not-prose, .not-prose *)) {
-      @apply my-8 border-t;
+      margin: 2.4em auto;
+      width: 6rem;
+      border: 0;
+      border-top: var(--rule-light) solid var(--rule);
     }
 
+    /* booktabs: heavy top and bottom rules, a light rule under the head, no verticals */
     :where(table):not(:where(.not-prose, .not-prose *)) {
-      @apply mx-auto my-6 block max-w-fit overflow-x-auto text-sm;
+      display: block;
+      max-width: 100%;
+      width: max-content;
+      margin: 1.8em auto;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-size: 0.86em;
+      line-height: 1.45;
+      font-variant-numeric: lining-nums tabular-nums;
+      border-top: var(--rule-heavy) solid var(--rule);
+      border-bottom: var(--rule-heavy) solid var(--rule);
     }
 
     :where(thead):not(:where(.not-prose, .not-prose *)) {
-      @apply border-muted-foreground/30 border-b;
+      border-bottom: var(--rule-light) solid var(--rule);
     }
 
     :where(th):not(:where(.not-prose, .not-prose *)) {
-      @apply px-4 py-2 font-medium;
-      @apply text-left [&[align=center]]:text-center [&[align=right]]:text-right;
-    }
-
-    :where(tr):not(:where(.not-prose, .not-prose *)) {
-      @apply border-muted-foreground/30 border-y first:border-t-0 last:border-b-0;
+      padding: 0.5em 0.9em;
+      font-weight: 650;
+      text-align: left;
+      vertical-align: bottom;
     }
 
     :where(td):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 small px-4 py-2 align-top break-words [&>*]:first:mt-0! [&>*]:last:mb-0!;
-      @apply text-left [&[align=center]]:text-center [&[align=right]]:text-right;
+      padding: 0.35em 0.9em;
+      text-align: left;
+      vertical-align: top;
     }
 
-    :where(img, video, figure, .expressive-code):not(
+    :where(tbody tr:first-child td):not(:where(.not-prose, .not-prose *)) {
+      padding-top: 0.6em;
+    }
+
+    :where(tbody tr:last-child td):not(:where(.not-prose, .not-prose *)) {
+      padding-bottom: 0.6em;
+    }
+
+    :where(th[align='center'], td[align='center']):not(
         :where(.not-prose, .not-prose *)
       ) {
-      @apply mx-auto my-6;
+      text-align: center;
+    }
+
+    :where(th[align='right'], td[align='right']):not(
+        :where(.not-prose, .not-prose *)
+      ) {
+      text-align: right;
+    }
+
+    :where(td > :first-child):not(:where(.not-prose, .not-prose *)) {
+      margin-top: 0;
+    }
+
+    :where(td > :last-child):not(:where(.not-prose, .not-prose *)) {
+      margin-bottom: 0;
+    }
+
+    :where(img, video):not(:where(.not-prose, .not-prose *)) {
+      margin: 2em auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    :where(figure):not(:where(.not-prose, .not-prose *)) {
+      margin: 2em auto;
+    }
+
+    :where(figure img):not(:where(.not-prose, .not-prose *)) {
+      margin-block: 0;
+    }
+
+    :where(figcaption):not(:where(.not-prose, .not-prose *)) {
+      margin-top: 0.7em;
+      font-size: 0.86em;
+      line-height: 1.45;
+      color: var(--muted-foreground);
+    }
+
+    :where(.expressive-code):not(:where(.not-prose, .not-prose *)) {
+      margin-block: 1.8em;
     }
 
     :where(pre):not(:where(.not-prose, .not-prose *)) {
-      @apply max-h-[min(68vh,1000px)]! overflow-y-auto [&::-webkit-scrollbar-corner]:hidden;
+      max-height: min(68vh, 1000px) !important;
+      overflow-y: auto;
+    }
+
+    :where(details):not(:where(.not-prose, .not-prose *)) {
+      margin-block: 1.2em;
     }
 
     :where(summary):not(:where(.not-prose, .not-prose *)) {
-      @apply [&~*]:small [&~*>*]:first:mt-0! [&~*>*]:last:mb-0!;
+      cursor: pointer;
+      font-weight: 600;
     }
 
     :where(kbd):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground bg-muted rounded-md border px-2 py-1 text-xs font-medium;
+      font-size: 0.8em;
+      padding: 0.1em 0.4em;
+      border: var(--rule-light) solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 3px;
     }
 
     :where(.katex-display):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 my-6 overflow-x-auto overflow-y-hidden py-2 tracking-normal;
+      margin: 1.6em 0;
+      padding-block: 0.3em;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    /* Footnotes render as the paper's reference list. */
+    :where(.footnotes):not(:where(.not-prose, .not-prose *)) {
+      margin-top: 3.5em;
+      padding-top: 1.2em;
+      border-top: var(--rule-heavy) solid var(--rule);
+      font-size: 0.86em;
+      line-height: 1.5;
+    }
+
+    /* remark-gfm marks the label sr-only; the reference list keeps a visible heading. */
+    .footnotes > h2 {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 0 0.8em !important;
+      overflow: visible !important;
+      clip: auto !important;
+      clip-path: none !important;
+      white-space: normal !important;
+      font-size: 1.15em;
+    }
+
+    :where(.footnotes ol):not(:where(.not-prose, .not-prose *)) {
+      list-style: none;
+      counter-reset: ref;
+      padding-left: 0;
+    }
+
+    :where(.footnotes li):not(:where(.not-prose, .not-prose *)) {
+      counter-increment: ref;
+      position: relative;
+      padding-left: 2.4em;
+      margin-top: 0.6em;
+    }
+
+    :where(.footnotes li):not(:where(.not-prose, .not-prose *))::before {
+      content: '[' counter(ref) ']';
+      position: absolute;
+      left: 0;
+      color: var(--muted-foreground);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* remark-gfm's ↩ falls back to a colour emoji on Windows; keep it a quiet text glyph. */
+    :where(.data-footnote-backref):not(:where(.not-prose, .not-prose *)) {
+      text-decoration: none;
+      margin-left: 0.25em;
+      color: var(--muted-foreground);
+      font-family:
+        'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', var(--font-serif);
+      font-variant-emoji: text;
+      line-height: 1;
+    }
+
+    :where(.data-footnote-backref):not(:where(.not-prose, .not-prose *)):hover {
+      color: var(--link);
+    }
+
+    :where(sup a[data-footnote-ref]):not(:where(.not-prose, .not-prose *)) {
+      text-decoration: none;
+      font-variant-numeric: lining-nums;
+    }
+
+    :where(sup a[data-footnote-ref])::before {
+      content: '[';
+    }
+
+    :where(sup a[data-footnote-ref])::after {
+      content: ']';
     }
   }
 }
 
 @utility small {
-  @apply text-sm leading-6 [&_code]:text-xs [&_img,video,figure,details,blockquote,.katex-display,.expressive-code]:my-4! [&_li,ol]:mt-0 [&_p]:my-2! [&_ul]:my-0;
+  font-size: 0.9em;
+  line-height: 1.55;
+
+  & p {
+    margin-block: 0.5em !important;
+  }
 }

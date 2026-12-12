@@ -22,7 +22,22 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   site: 'https://t3m.dev',
-  integrations: [mdx(), react(), sitemap(), icon()],
+  trailingSlash: 'always',
+  integrations: [
+    mdx(),
+    react(),
+    sitemap({
+      filter: (page) => {
+        const { pathname } = new URL(page)
+        // Exclude noindex tag detail pages (/tags/<tag>/) and subposts (/blog/<parent>/<child>/).
+        if (/^\/tags\/[^/]+\/$/.test(pathname)) return false
+        if (/^\/blog\/[^/]+\/[^/]+\/$/.test(pathname)) return false
+        if (pathname === '/404/') return false
+        return true
+      },
+    }),
+    icon(),
+  ],
   vite: {
     plugins: [tailwindcss()],
   },
@@ -43,7 +58,7 @@ export default defineConfig({
         rehypeExternalLinks,
         {
           target: '_blank',
-          rel: ['nofollow', 'noreferrer', 'noopener'],
+          rel: ['noopener', 'noreferrer'],
         },
       ],
       rehypeHeadingIds,
@@ -67,15 +82,16 @@ export default defineConfig({
             },
           },
           styleOverrides: {
-            codeFontSize: '0.75rem',
+            codeFontSize: '0.875rem',
+            codeLineHeight: '1.6',
+            borderRadius: '0',
+            borderWidth: '0',
             borderColor: 'var(--border)',
             codeFontFamily: 'var(--font-mono)',
-            codeBackground:
-              'color-mix(in oklab, var(--muted) 25%, transparent)',
+            codeBackground: 'color-mix(in oklab, var(--muted) 60%, transparent)',
             frames: {
               editorActiveTabForeground: 'var(--muted-foreground)',
-              editorActiveTabBackground:
-                'color-mix(in oklab, var(--muted) 25%, transparent)',
+              editorActiveTabBackground: 'transparent',
               editorActiveTabIndicatorBottomColor: 'transparent',
               editorActiveTabIndicatorTopColor: 'transparent',
               editorTabBorderRadius: '0',
@@ -83,7 +99,7 @@ export default defineConfig({
               editorTabBarBorderBottomColor: 'transparent',
               frameBoxShadowCssValue: 'none',
               terminalBackground:
-                'color-mix(in oklab, var(--muted) 25%, transparent)',
+                'color-mix(in oklab, var(--muted) 60%, transparent)',
               terminalTitlebarBackground: 'transparent',
               terminalTitlebarBorderBottomColor: 'transparent',
               terminalTitlebarForeground: 'var(--muted-foreground)',
@@ -91,7 +107,8 @@ export default defineConfig({
             lineNumbers: {
               foreground: 'var(--muted-foreground)',
             },
-            uiFontFamily: 'var(--font-sans)',
+            uiFontFamily: 'var(--font-mono)',
+            uiFontSize: '0.8125rem',
           },
         },
       ],

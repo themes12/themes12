@@ -1,9 +1,12 @@
 ---
-import BlogCard from '@/components/BlogCard.astro'
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
+import EntryRow from '@/components/EntryRow.astro'
 import PageHead from '@/components/PageHead.astro'
 import Layout from '@/layouts/Layout.astro'
-import { getAllTags, getPostsByTag } from '@/lib/data-utils'
+import {
+  getAllTags,
+  getCombinedReadingTime,
+  getPostsByTag,
+} from '@/lib/data-utils'
 
 export async function getStaticPaths() {
   const tagMap = await getAllTags()
@@ -24,28 +27,48 @@ export async function getStaticPaths() {
 }
 
 const { tag, posts } = Astro.props
+const readingTimes = new Map(
+  await Promise.all(
+    posts.map(
+      async (post) => [post.id, await getCombinedReadingTime(post.id)] as const,
+    ),
+  ),
+)
 ---
 
-<Layout class="max-w-3xl">
+<Layout class="site-column">
   <PageHead
     slot="head"
-    title={`Posts tagged with "${tag}"`}
+    title={`Posts tagged “${tag}”`}
     description={`A collection of posts tagged with ${tag}.`}
     noindex
   />
-  <Breadcrumbs
-    items={[
-      { href: '/tags', label: 'Tags', icon: 'lucide:tags' },
-      { label: tag, icon: 'lucide:tag' },
-    ]}
-  />
 
-  <ul class="flex flex-col gap-y-4">
+  <header class="pt-10 pb-2 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      Tagged “{tag}”
+    </h1>
+    <p class="text-muted-foreground mt-2 text-[1.0625rem]">
+      {posts.length} {posts.length === 1 ? 'post' : 'posts'}.
+      <a href="/tags/" class="ink-link">All tags</a>
+    </p>
+  </header>
+
+  <ul class="border-rule mt-6 border-t-[1.5px]">
     {
       posts.map((post) => (
-        <li>
-          <BlogCard entry={post} />
-        </li>
+        <EntryRow
+          headingLevel="h2"
+          entry={{
+            kind: 'post',
+            title: post.data.title,
+            href: `/blog/${post.id}/`,
+            date: post.data.date,
+            description: post.data.description,
+            aside: readingTimes.get(post.id),
+            tags: post.data.tags ?? [],
+          }}
+        />
       ))
     }
   </ul>

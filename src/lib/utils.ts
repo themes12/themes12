@@ -35,3 +35,14 @@ export function getHeadingMargin(depth: number): string {
   }
   return margins[depth] || ''
 }
+
+// The site author is credited under two romanisations of the same name.
+const SELF_NAMES = /(T\. Phuttaamart|T\. Phutaarmart)/
+
+/** Split an author list so the site author's name can be set in bold. */
+export function markSelf(authors: string): { text: string; self: boolean }[] {
+  return authors
+    .split(SELF_NAMES)
+    .map((text, index) => ({ text, self: index % 2 === 1 }))
+    .filter((part) => part.text !== '')
+}

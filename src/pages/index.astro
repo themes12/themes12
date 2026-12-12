@@ -1,90 +1,60 @@
 ---
-import BlogCard from '@/components/BlogCard.astro'
-import Link from '@/components/Link.astro'
+import EntryRow from '@/components/EntryRow.astro'
 import PageHead from '@/components/PageHead.astro'
-import { buttonVariants } from '@/components/ui/button'
-import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
-import { getRecentPosts } from '@/lib/data-utils'
+import { getWritingIndex } from '@/lib/data-utils'
+import { jsonLdGraph, personSchema, websiteSchema } from '@/lib/seo'
 
-const blog = await getRecentPosts(SITE.featuredPostCount)
+const LATEST = 6
+const allEntries = await getWritingIndex()
+const entries = allEntries.slice(0, LATEST)
+// Link to the full index only once the home list stops showing everything.
+const hasMore = allEntries.length > entries.length
+
+const homeDescription =
+  'Personal website of Thiti Phutaarmart, full-stack developer and NLP researcher at JAIST working on LLMs, low-resource languages, and Lanna (Tai Tham) NLP.'
+const homeJsonLd = jsonLdGraph([personSchema, websiteSchema])
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="Home" />
-  <section class="rounded-lg border">
-    <div class="flex flex-col space-y-1.5 p-6">
-      <h3 class="text-3xl leading-none font-medium">Thiti Phutaarmart</h3>
-      <p class="text-muted-foreground text-sm">
-        Full-Stack Developer &bull; NLP Researcher
-      </p>
-    </div>
-    <div class="flex flex-col gap-y-4 p-6 pt-0">
-      <p class="text-muted-foreground text-sm">
-        I'm a full-stack developer and researcher based in Ishikawa, Japan.
-        Currently pursuing a Master's in Information Science at <Link
-          href="https://www.jaist.ac.jp/english/"
-          class="text-foreground"
-          external
-          underline>JAIST</Link
-        >, with a focus on <span class="text-foreground font-medium"
-          >Large Language Models</span
-        >,
-        <span class="text-foreground font-medium"
-          >Natural Language Processing</span
-        >, and
-        <span class="text-foreground font-medium">low-resource languages</span>.
-      </p>
-      <div>
-        <p class="text-muted-foreground mb-2 text-sm font-medium">
-          Highlighted Work
-        </p>
-        <ul
-          class="text-muted-foreground list-inside list-disc space-y-1 text-sm"
-        >
-          <li>
-            <span class="text-foreground">DREAM-LLMs (ISWC 2025)</span> — A deliberation-based
-            reasoning ensemble using GPT-4o, Claude 3.5, DeepSeek V3, and Gemini
-            2.5 for term typing in low-resource domains
-          </li>
-          <li>
-            <span class="text-foreground"
-              >Prompt-Tuning-Based LLMs for Term Typing (ISWC 2024)</span
-            > — Prompt-tuning-based approach for large language models
-          </li>
-          <li>
-            <span class="text-foreground">LKS Wallet</span> — Digital payment system
-            serving 3,000+ daily users and processing 220,000+ USD/month
-          </li>
-          <li>
-            <span class="text-foreground">RAG Chatbot</span> — Industrial documentation
-            chatbot built with Python and LangChain at Fufong Labs
-          </li>
-        </ul>
-      </div>
-    </div>
+<Layout class="site-column">
+  <PageHead
+    slot="head"
+    title="Thiti Phutaarmart — NLP Researcher & Developer"
+    description={homeDescription}
+    jsonLd={homeJsonLd}
+  />
+
+  <section class="border-rule border-b-[0.75px] pt-10 pb-9 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      Thiti Phutaarmart
+    </h1>
+    <p
+      class="mt-3 max-w-[38rem] text-[1.125rem] leading-[1.6] sm:text-[1.1875rem]"
+    >
+      Full-stack developer and NLP researcher from Thailand, based in Ishikawa,
+      Japan. I'm pursuing a Master's in Information Science at <a
+        href="https://www.jaist.ac.jp/english/"
+        class="ink-link"
+        target="_blank"
+        rel="noopener noreferrer">JAIST</a
+      >, working on large language models, natural language processing, and
+      low-resource languages.
+    </p>
   </section>
-  <section class="flex flex-col gap-y-4">
-    <h2 class="text-2xl font-medium">Latest posts</h2>
-    <ul class="flex flex-col gap-y-4">
+
+  <section aria-labelledby="latest-writing" class="pt-9">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 id="latest-writing" class="section-heading">Latest writing</h2>
       {
-        blog.map((post) => (
-          <li>
-            <BlogCard entry={post} />
-          </li>
-        ))
+        hasMore && (
+          <a href="/blog/" class="ink-link text-[1rem]">
+            All writing
+          </a>
+        )
       }
-    </ul>
-    <div class="flex justify-center">
-      <Link
-        href="/blog"
-        class={buttonVariants({ variant: 'ghost' }) + ' group'}
-      >
-        See all posts <span
-          class="ml-1.5 transition-transform group-hover:translate-x-1"
-          >&rarr;</span
-        >
-      </Link>
     </div>
+    <ul class="mt-1">
+      {entries.map((entry) => <EntryRow entry={entry} />)}
+    </ul>
   </section>
 </Layout>

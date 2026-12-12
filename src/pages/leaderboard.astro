@@ -1,295 +1,189 @@
 ---
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
-import Link from '@/components/Link.astro'
+import FactList from '@/components/FactList.astro'
 import PageHead from '@/components/PageHead.astro'
-import { badgeVariants } from '@/components/ui/badge'
+import { SITE } from '@/consts'
+import { categories, evalSnapshot, leaderboard } from '@/data/lanna-eval'
 import Layout from '@/layouts/Layout.astro'
+import {
+  jsonLdGraph,
+  PERSON_ID,
+  personSchema,
+  WEBSITE_ID,
+  websiteSchema,
+} from '@/lib/seo'
+import { cn, formatDate } from '@/lib/utils'
 
-const categories = [
-  'Business',
-  'Humanities',
-  'Medical',
-  'Other',
-  'STEM',
-  'Social Sciences',
-]
+const pct = (value: number) => value.toFixed(2)
 
-const leaderboard = [
-  {
-    model: 'Claude Opus 5',
-    provider: 'Anthropic',
-    method: 'Manual',
-    correct: 29,
-    accuracy: 93.55,
-    macroF1: 93.98,
-    scores: [100, 85.71, 100, 100, 100, 75],
-  },
-  {
-    model: 'DeepSeek V4 Pro 0813',
-    provider: 'DeepSeek',
-    method: 'Max',
-    correct: 29,
-    accuracy: 93.55,
-    macroF1: 93.05,
-    scores: [100, 85.71, 100, 100, 100, 75],
-  },
-  {
-    model: 'Gemini 3.1 Pro Preview',
-    provider: 'Google',
-    method: 'Max',
-    correct: 29,
-    accuracy: 93.55,
-    macroF1: 93.05,
-    scores: [100, 85.71, 100, 100, 100, 75],
-  },
-  {
-    model: 'GPT-5.6 Sol',
-    provider: 'OpenAI',
-    method: 'Manual',
-    correct: 29,
-    accuracy: 93.55,
-    macroF1: 93.05,
-    scores: [100, 85.71, 100, 100, 100, 75],
-  },
-  {
-    model: 'Gemini 3.7 Flash',
-    provider: 'Google',
-    method: 'Max',
-    correct: 27,
-    accuracy: 93.1,
-    macroF1: 92.44,
-    scores: [100, 85.71, 100, 100, 100, 66.67],
-  },
-  {
-    model: 'GPT-5.6 Terra',
-    provider: 'OpenAI',
-    method: 'Manual',
-    correct: 27,
-    accuracy: 87.1,
-    macroF1: 88.16,
-    scores: [75, 85.71, 100, 100, 100, 75],
-  },
-  {
-    model: 'Claude Sonnet 5',
-    provider: 'Anthropic',
-    method: 'Manual',
-    correct: 26,
-    accuracy: 83.87,
-    macroF1: 85.25,
-    scores: [100, 71.43, 75, 75, 75, 100],
-  },
-  {
-    model: 'GPT-5.6 Luna',
-    provider: 'OpenAI',
-    method: 'Manual',
-    correct: 26,
-    accuracy: 83.87,
-    macroF1: 81.76,
-    scores: [87.5, 57.14, 100, 100, 100, 75],
-  },
-  {
-    model: 'Grok 4.6',
-    provider: 'xAI',
-    method: 'Max',
-    correct: 26,
-    accuracy: 83.87,
-    macroF1: 83.01,
-    scores: [100, 71.43, 100, 75, 100, 50],
-  },
-  {
-    model: 'Qwen 3.8 2.4T A95B',
-    provider: 'Qwen',
-    method: 'Max',
-    correct: 22,
-    accuracy: 70.97,
-    macroF1: 70.18,
-    scores: [100, 57.14, 100, 75, 75, 0],
-  },
-  {
-    model: 'DeepSeek V4 Flash 0731',
-    provider: 'DeepSeek',
-    method: 'Max',
-    correct: 18,
-    accuracy: 58.06,
-    macroF1: 58.52,
-    scores: [50, 42.86, 50, 75, 100, 50],
-  },
-  {
-    model: 'Kimi K3',
-    provider: 'Moonshot AI',
-    method: 'Max',
-    correct: 18,
-    accuracy: 58.06,
-    macroF1: 57.46,
-    scores: [87.5, 14.29, 75, 50, 50, 75],
-  },
-  {
-    model: 'Qwen 3.8 27B',
-    provider: 'Qwen',
-    method: 'Medium · hint',
-    correct: 17,
-    accuracy: 54.84,
-    macroF1: 55.3,
-    scores: [75, 42.86, 50, 75, 50, 25],
-  },
-  {
-    model: 'Qwen 3.8 Max',
-    provider: 'Qwen',
-    method: 'Max',
-    correct: 16,
-    accuracy: 51.61,
-    macroF1: 49.27,
-    scores: [75, 42.86, 50, 75, 50, 0],
-  },
-  {
-    model: 'HY3',
-    provider: 'Tencent',
-    method: 'Max',
-    correct: 15,
-    accuracy: 48.39,
-    macroF1: 49.35,
-    scores: [87.5, 14.29, 75, 25, 50, 25],
-  },
-  {
-    model: 'MiniMax M3',
-    provider: 'MiniMax',
-    method: 'Max',
-    correct: 12,
-    accuracy: 38.71,
-    macroF1: 40.48,
-    scores: [75, 14.29, 50, 0, 50, 25],
-  },
-  {
-    model: 'GLM 5.2',
-    provider: 'Z.ai',
-    method: 'Max',
-    correct: 11,
-    accuracy: 35.48,
-    macroF1: 35.4,
-    scores: [50, 42.86, 25, 50, 0, 25],
-  },
-]
+/** Best and second-best distinct values of a column, for bold / underline marks. */
+const ranks = (values: number[]) => {
+  const distinct = [...new Set(values)].sort((a, b) => b - a)
+  return { best: distinct[0], second: distinct[1] }
+}
+const mark = (value: number, r: { best: number; second?: number }) =>
+  value === r.best ? 'best' : value === r.second ? 'second' : undefined
 
-const formatPercentage = (value: number) => `${value.toFixed(2)}%`
+const accuracyRanks = ranks(leaderboard.map((e) => e.accuracy))
+const f1Ranks = ranks(leaderboard.map((e) => e.macroF1))
+const correctRanks = ranks(leaderboard.map((e) => e.correct))
+const categoryRanks = categories.map((_, i) =>
+  ranks(leaderboard.map((e) => e.scores[i])),
+)
+const topAccuracy = accuracyRanks.best
+const leaderboardDescription = `Benchmarking ${leaderboard.length} LLMs on ${evalSnapshot.questions} Lanna (Tai Tham) questions from ${evalSnapshot.dataset} across ${categories.length} categories, ranked by accuracy and Macro F1.`
+const leaderboardJsonLd = jsonLdGraph([
+  personSchema,
+  websiteSchema,
+  {
+    '@type': 'Dataset',
+    '@id': `${SITE.href}/leaderboard/#dataset`,
+    name: 'Lanna LLM Eval Leaderboard',
+    description: leaderboardDescription,
+    url: `${SITE.href}/leaderboard/`,
+    dateModified: evalSnapshot.scoredOn.toISOString().slice(0, 10),
+    creator: { '@id': PERSON_ID },
+    isBasedOn: evalSnapshot.datasetHref,
+    keywords: [
+      'Lanna',
+      'Tai Tham',
+      'Kam Mueang',
+      'Northern Thai',
+      'LLM evaluation',
+      'low-resource NLP',
+      evalSnapshot.dataset,
+    ],
+    inLanguage: ['nod', 'en'],
+    isPartOf: { '@id': WEBSITE_ID },
+  },
+])
 ---
 
-<Layout class="max-w-5xl">
+<Layout class="site-column">
   <PageHead
     slot="head"
     title="Lanna LLM Eval Leaderboard"
-    description="Model performance across Lanna-language understanding benchmarks."
+    description={leaderboardDescription}
+    ogImage="/og/leaderboard.png"
+    jsonLd={leaderboardJsonLd}
   />
-  <Breadcrumbs items={[{ label: 'Lanna LLM Eval', icon: 'lucide:trophy' }]} />
 
-  <section class="flex flex-col gap-4">
-    <div class="flex flex-col gap-2">
-      <p class="text-muted-foreground text-sm font-medium">Benchmark results</p>
-      <h1 class="text-3xl font-medium tracking-tight sm:text-4xl">
-        Lanna LLM Eval Leaderboard
-      </h1>
-      <p class="text-muted-foreground max-w-3xl text-sm leading-6">
-        Model performance across Lanna-language understanding benchmarks. The
-        current snapshot uses 31 Lanna-translated questions from Global MMLU
-        Lite, ranked by overall accuracy.
-      </p>
-    </div>
+  <header class="pt-10 pb-2 sm:pt-12">
+    <h1 class="text-[2rem] leading-[1.15] font-semibold sm:text-[2.25rem]">
+      Lanna LLM Eval Leaderboard
+    </h1>
+    <p
+      class="mt-3 max-w-[40rem] text-[1.125rem] leading-[1.6] sm:text-[1.1875rem]"
+    >
+      Model performance across Lanna-language understanding benchmarks. The
+      current snapshot uses {evalSnapshot.questions} Lanna-translated questions
+      from {evalSnapshot.dataset}, ranked by overall accuracy.
+    </p>
+    <FactList
+      mono
+      class="mt-5"
+      facts={[
+        { label: 'Models', value: String(leaderboard.length) },
+        { label: 'Questions', value: String(evalSnapshot.questions) },
+        { label: 'Categories', value: String(categories.length) },
+        { label: 'Top accuracy', value: `${pct(topAccuracy)}%` },
+        {
+          label: 'Scored',
+          value: formatDate(evalSnapshot.scoredOn),
+          datetime: evalSnapshot.scoredOn.toISOString().slice(0, 10),
+        },
+      ]}
+    />
+  </header>
 
-    <div class="grid gap-4 sm:grid-cols-3">
-      <div class="rounded-lg border p-4">
-        <p class="text-muted-foreground text-sm">Models evaluated</p>
-        <p class="mt-1 text-2xl font-medium">{leaderboard.length}</p>
-      </div>
-      <div class="rounded-lg border p-4">
-        <p class="text-muted-foreground text-sm">Questions per model</p>
-        <p class="mt-1 text-2xl font-medium">31</p>
-      </div>
-      <div class="rounded-lg border p-4">
-        <p class="text-muted-foreground text-sm">Top accuracy</p>
-        <p class="mt-1 text-2xl font-medium">93.55%</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="rounded-lg border">
-    <div class="flex flex-col gap-1 border-b p-5">
-      <h2 class="text-xl font-medium">Accuracy comparison</h2>
-      <p class="text-muted-foreground text-sm">
-        Overall accuracy across all 31 questions.
-      </p>
-    </div>
-    <div class="space-y-3 p-5">
-      {
-        leaderboard.map((entry, index) => (
-          <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5">
-            <p class="min-w-0 truncate text-sm font-medium">
-              <span class="text-muted-foreground mr-2 inline-block w-4 tabular-nums">
-                {index + 1}
+  <figure class="mt-10" aria-labelledby="fig-accuracy-caption">
+    <div class="border-rule border-y-[1.5px] py-4">
+      <ol class="grid gap-y-[0.4rem]">
+        {
+          leaderboard.map((entry, index) => (
+            <li class="grid grid-cols-[minmax(0,1fr)_3.75rem] items-center gap-x-3 sm:grid-cols-[12.5rem_minmax(0,1fr)_3.75rem]">
+              <span class="truncate text-[0.9375rem] leading-tight sm:text-[1rem]">
+                <span class="text-muted-foreground inline-block w-6 tabular-nums">
+                  {index + 1}
+                </span>
+                {entry.model}
               </span>
-              {entry.model}
-            </p>
-            <p class="text-sm font-medium tabular-nums">
-              {formatPercentage(entry.accuracy)}
-            </p>
-            <div
-              class="bg-muted col-span-2 h-2 overflow-hidden rounded-full"
-              role="progressbar"
-              aria-label={`${entry.model} accuracy`}
-              aria-valuenow={entry.accuracy}
-              aria-valuemin="0"
-              aria-valuemax="100"
-            >
-              <div
-                class="bg-primary h-full rounded-full"
-                style={`width: ${entry.accuracy}%`}
-              />
-            </div>
-          </div>
-        ))
-      }
+              <span
+                class="bar-track col-span-2 row-start-2 h-[9px] sm:col-span-1 sm:row-start-auto"
+                aria-hidden="true"
+              >
+                <span
+                  class="bar-fill block h-full"
+                  style={`width: ${entry.accuracy}%`}
+                />
+              </span>
+              <span class="col-start-2 row-start-1 text-right text-[0.9375rem] tabular-nums sm:col-start-auto sm:row-start-auto sm:text-[1rem]">
+                {pct(entry.accuracy)}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-  </section>
+    <figcaption
+      id="fig-accuracy-caption"
+      class="text-muted-foreground mt-2.5 text-[0.9375rem] leading-[1.5]"
+    >
+      <span class="text-foreground font-semibold">Figure 1.</span> Overall accuracy
+      (%) on all {evalSnapshot.questions} questions. Bars run from 0 to 100.
+    </figcaption>
+  </figure>
 
-  <section class="rounded-lg border">
-    <div class="flex flex-col gap-1 border-b p-5">
-      <h2 class="text-xl font-medium">Overall ranking</h2>
-      <p class="text-muted-foreground text-sm">Higher accuracy is better.</p>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[680px] text-sm">
-        <thead class="bg-muted/50 text-muted-foreground border-b text-left">
+  <section class="mt-12" aria-labelledby="table-ranking-caption">
+    <p
+      id="table-ranking-caption"
+      class="text-muted-foreground mb-2.5 text-[0.9375rem] leading-[1.5]"
+    >
+      <span class="text-foreground font-semibold">Table 1.</span> Overall ranking,
+      sorted by accuracy. In each column the best value is bold and the second
+      best is underlined.
+    </p>
+    <div class="table-scroll">
+      <table class="lb-table sm:min-w-[40rem]">
+        <thead>
           <tr>
-            <th class="w-16 px-5 py-3 font-medium">Rank</th>
-            <th class="px-5 py-3 font-medium">Model</th>
-            <th class="px-5 py-3 font-medium">Method</th>
-            <th class="px-5 py-3 text-right font-medium">Correct</th>
-            <th class="px-5 py-3 text-right font-medium">Accuracy</th>
-            <th class="px-5 py-3 text-right font-medium">Macro F1</th>
+            <th class="w-10 sm:w-12">Rank</th>
+            <th>Model</th>
+            <th class="max-sm:hidden">Method</th>
+            <th class="num max-sm:hidden">Correct</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Macro F1</th>
           </tr>
         </thead>
         <tbody>
           {
             leaderboard.map((entry, index) => (
-              <tr class="hover:bg-muted/30 border-b transition-colors last:border-b-0">
-                <td class="px-5 py-4 font-medium tabular-nums">{index + 1}</td>
-                <td class="px-5 py-4">
-                  <div class="font-medium">{entry.model}</div>
-                  <div class="text-muted-foreground mt-0.5 text-xs">
-                    {entry.provider}
-                  </div>
-                </td>
-                <td class="px-5 py-4">
-                  <span class={badgeVariants({ variant: 'muted' })}>
-                    {entry.method}
+              <tr>
+                <td class="text-muted-foreground tabular-nums">{index + 1}</td>
+                <td>
+                  <span class="font-semibold">{entry.model}</span>
+                  <span class="text-muted-foreground block text-[0.875rem]">
+                    {entry.provider}<span class="sm:hidden">, {entry.method}</span>
+                  </span>
+                  <span class="text-muted-foreground block text-[0.875rem] sm:hidden">
+                    {entry.correct}/{evalSnapshot.questions} correct
                   </span>
                 </td>
-                <td class="px-5 py-4 text-right tabular-nums">
-                  {entry.correct}/31
+                <td class="text-muted-foreground max-sm:hidden">
+                  {entry.method}
                 </td>
-                <td class="px-5 py-4 text-right font-medium tabular-nums">
-                  {formatPercentage(entry.accuracy)}
+                <td
+                  class={cn(
+                    'num max-sm:hidden',
+                    mark(entry.correct, correctRanks),
+                  )}
+                >
+                  {entry.correct}/{evalSnapshot.questions}
                 </td>
-                <td class="text-muted-foreground px-5 py-4 text-right tabular-nums">
-                  {formatPercentage(entry.macroF1)}
+                <td class={cn('num', mark(entry.accuracy, accuracyRanks))}>
+                  {pct(entry.accuracy)}
+                </td>
+                <td class={cn('num', mark(entry.macroF1, f1Ranks))}>
+                  {pct(entry.macroF1)}
                 </td>
               </tr>
             ))
@@ -299,39 +193,32 @@ const formatPercentage = (value: number) => `${value.toFixed(2)}%`
     </div>
   </section>
 
-  <section class="rounded-lg border">
-    <div class="flex flex-col gap-1 border-b p-5">
-      <h2 class="text-xl font-medium">Accuracy by category</h2>
-      <p class="text-muted-foreground text-sm">
-        Percentage of correct answers in each benchmark category.
-      </p>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[920px] text-sm">
-        <thead class="bg-muted/50 text-muted-foreground border-b text-left">
+  <section class="mt-12" aria-labelledby="table-category-caption">
+    <p
+      id="table-category-caption"
+      class="text-muted-foreground mb-2.5 text-[0.9375rem] leading-[1.5]"
+    >
+      <span class="text-foreground font-semibold">Table 2.</span> Accuracy (%)
+      by benchmark category. Best value per category in bold, second best underlined.
+    </p>
+    <div class="table-scroll">
+      <table class="lb-table min-w-[44rem]">
+        <thead>
           <tr>
-            <th class="bg-muted/50 sticky left-0 z-10 px-5 py-3 font-medium"
-              >Model</th
-            >
-            {
-              categories.map((category) => (
-                <th class="px-4 py-3 text-right font-medium whitespace-nowrap">
-                  {category}
-                </th>
-              ))
-            }
+            <th class="sticky-col">Model</th>
+            {categories.map((category) => <th class="num">{category}</th>)}
           </tr>
         </thead>
         <tbody>
           {
             leaderboard.map((entry) => (
-              <tr class="hover:bg-muted/30 border-b transition-colors last:border-b-0">
-                <td class="bg-background sticky left-0 z-10 px-5 py-3 font-medium whitespace-nowrap">
+              <tr>
+                <td class="sticky-col font-semibold whitespace-nowrap">
                   {entry.model}
                 </td>
-                {entry.scores.map((score) => (
-                  <td class="text-muted-foreground px-4 py-3 text-right tabular-nums">
-                    {formatPercentage(score)}
+                {entry.scores.map((score, i) => (
+                  <td class={cn('num', mark(score, categoryRanks[i]))}>
+                    {pct(score)}
                   </td>
                 ))}
               </tr>
@@ -342,25 +229,109 @@ const formatPercentage = (value: number) => `${value.toFixed(2)}%`
     </div>
   </section>
 
-  <section
-    class="text-muted-foreground rounded-lg border p-5 text-sm leading-6"
-  >
+  <section class="prose mt-12" aria-labelledby="method">
+    <h2 id="method">Method</h2>
     <p>
-      This snapshot was scored on 15 August 2026. Each model answered the same
-      31 Lanna-translated questions across Business, Humanities, Medical, Other,
-      STEM, and Social Sciences. “Manual” results were scored from supplied
-      answers; “Max” used the evaluation run's maximum reasoning effort.
+      This snapshot was scored on {formatDate(evalSnapshot.scoredOn)}. Each
+      model answered the same {evalSnapshot.questions} Lanna-translated questions
+      across {categories.join(', ').replace(/, ([^,]*)$/, ', and $1')}.
+      “Manual” results were scored from supplied answers; “Max” used the
+      evaluation run's maximum reasoning effort.
     </p>
-    <p class="mt-3">
-      Read the accompanying <Link
-        href="/blog/lanna-and-llm-investigation"
-        underline>research notes on Lanna and LLMs</Link
-      >
-      and the <Link
-        href="https://huggingface.co/datasets/CohereLabs/Global-MMLU-Lite"
-        external
-        underline>Global MMLU Lite dataset</Link
+    <p>
+      Read the accompanying <a href="/blog/lanna-and-llm-investigation/"
+        >research notes on Lanna and LLMs</a
+      > and the <a
+        href={evalSnapshot.datasetHref}
+        target="_blank"
+        rel="noopener noreferrer">{evalSnapshot.dataset} dataset</a
       >.
     </p>
   </section>
 </Layout>
+
+<style>
+  .bar-track {
+    background: color-mix(in oklab, var(--border) 55%, transparent);
+  }
+
+  .bar-fill {
+    background: color-mix(in oklab, var(--foreground) 80%, transparent);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    border-top: var(--rule-heavy) solid var(--rule);
+    border-bottom: var(--rule-heavy) solid var(--rule);
+  }
+
+  .lb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.4;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .lb-table thead {
+    border-bottom: var(--rule-light) solid var(--rule);
+  }
+
+  .lb-table th {
+    padding: 0.55rem 0.6rem;
+    text-align: left;
+    font-weight: 650;
+    vertical-align: bottom;
+  }
+
+  .lb-table td {
+    padding: 0.4rem 0.6rem;
+    vertical-align: top;
+  }
+
+  .lb-table tbody tr:first-child td {
+    padding-top: 0.75rem;
+  }
+
+  .lb-table tbody tr:last-child td {
+    padding-bottom: 0.75rem;
+  }
+
+  .lb-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  .lb-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .lb-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .lb-table th.num {
+    white-space: normal;
+  }
+
+  .lb-table .best {
+    font-weight: 700;
+  }
+
+  .lb-table .second {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+
+  .lb-table tbody tr:hover td {
+    background: color-mix(in oklab, var(--muted) 70%, transparent);
+  }
+
+  .sticky-col {
+    position: sticky;
+    left: 0;
+    background: var(--background);
+    z-index: 1;
+  }
+</style>

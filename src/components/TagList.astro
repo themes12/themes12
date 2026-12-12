@@ -1,0 +1,32 @@
+---
+import { cn } from '@/lib/utils'
+
+interface Props {
+  tags: string[]
+  /** Link each tag to its /tags page (posts only; project tech tags are plain). */
+  linked?: boolean
+  /** Visually hidden label read before the list. */
+  label?: string
+  class?: string
+}
+
+const { tags, linked = false, label = 'Tags', class: className } = Astro.props
+---
+
+{
+  tags.length > 0 && (
+    <ul class={cn('tag-list', className)} aria-label={label}>
+      {tags.map((tag) => (
+        <li>
+          {linked ? (
+            <a href={`/tags/${tag}/`} class="tag">
+              {tag}
+            </a>
+          ) : (
+            <span class="tag">{tag}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
