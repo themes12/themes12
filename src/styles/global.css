@@ -35,7 +35,7 @@
 /* Tai Tham (Lanna) glyphs come from Talom, scaled up so stacked marks stay legible next to Latin text. */
 @font-face {
   font-family: 'Talom';
-  src: url('/fonts/Talom-Regular.ttf') format('truetype');
+  src: url('/fonts/Talom-Regular.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;

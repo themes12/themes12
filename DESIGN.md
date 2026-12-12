@@ -249,4 +249,4 @@ Expressive Code with GitHub light and dark themes, Inconsolata at 0.875rem and 1
 - **Don't** use Lanna script or motifs as decoration.
 - **Don't** put an uppercase label above a page or post title; section labels name lists and navigation slots only.
 - **Don't** add icons except on controls that need them (theme toggle, back to top, copy, disclosure chevron).
-- **Don't** load Geist or Google Sans; the files left in public/fonts are unused leftovers, not part of the system.
+- **Don't** load Geist or Google Sans; STIX Two Text, Talom and Inconsolata are the only fonts in the system.
